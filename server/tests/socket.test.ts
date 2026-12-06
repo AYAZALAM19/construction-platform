@@ -165,3 +165,20 @@ describe('services emit live events', () => {
     expect(spy).toHaveBeenCalledWith(String(org._id), 'user:updated', { id: res.body.user.id });
   });
 });
+
+describe('private notifications over the socket', () => {
+  it('only the user a notification is for receives it, even inside the same organization', async () => {
+    const org = await makeOrg();
+    const target = await makeUser({ orgId: org._id, role: 'SITE_ENGINEER' });
+    const colleague = await makeUser({ orgId: org._id, role: 'SITE_ENGINEER' });
+    const targetSocket = await connectWith(bearer(target).replace('Bearer ', ''));
+    const colleagueSocket = await connectWith(bearer(colleague).replace('Bearer ', ''));
+
+    const mine = nextEvent(targetSocket, 'notification:created');
+    const theirs = nextEvent(colleagueSocket, 'notification:created');
+    emitModule.emitToUser(target.id, 'notification:created', { id: 'n1' });
+
+    expect(await mine).toEqual({ id: 'n1' });
+    expect(await theirs).toBe('NOTHING');
+  });
+});

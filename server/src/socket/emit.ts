@@ -13,6 +13,16 @@ export function orgRoom(orgId: string) {
   return `org:${orgId}`;
 }
 
+// Every user also has a private room, for messages meant for one person (notifications).
+export function userRoom(userId: string) {
+  return `user:${userId}`;
+}
+
+export function emitToUser(userId: string, event: string, payload: Record<string, unknown>) {
+  if (!io) return;
+  io.to(userRoom(userId)).emit(event, payload);
+}
+
 export function emitToOrg(orgId: string | null, event: string, payload: Record<string, unknown>) {
   if (!io || !orgId) return;
   io.to(orgRoom(orgId)).emit(event, payload);

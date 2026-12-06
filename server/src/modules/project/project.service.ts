@@ -4,6 +4,7 @@ import type { AuthContext } from '../../lib/roles';
 import { listPage, searchFilter, sortSpec } from '../../lib/listing';
 import { createScoped, findByIdScoped, tenantFilter } from '../../lib/tenant';
 import { emitToOrg } from '../../socket/emit';
+import { notifyUsers } from '../notification/notification.service';
 import { recordAudit } from '../audit/audit.service';
 import { User } from '../user/user.model';
 import type { CreateMilestoneInput, CreateProjectInput, ListProjectsQuery, UpdateMilestoneInput, UpdateProjectInput } from './project.schema';
@@ -75,6 +76,9 @@ export async function addMember(auth: AuthContext, projectId: string, userId: st
     actorId: auth.userId, orgId: auth.orgId, action: 'PROJECT_MEMBER_ADDED', resourceType: 'Project', resourceId: project._id,
   });
   emitToOrg(auth.orgId, 'project:updated', { id: project.id });
+  await notifyUsers(auth.orgId, [userId], auth.userId, {
+    type: 'PROJECT_MEMBER_ADDED', message: `You were added to "${project.name}"`, link: `/projects/${project.id}`,
+  });
   return updated!.populate('members', MEMBER_FIELDS);
 }
 

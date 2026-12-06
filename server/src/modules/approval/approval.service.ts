@@ -3,6 +3,8 @@ import { AppError } from '../../lib/AppError';
 import type { AuthContext } from '../../lib/roles';
 import { createScoped, tenantFilter } from '../../lib/tenant';
 import { emitToOrg } from '../../socket/emit';
+import { notifyUsers } from '../notification/notification.service';
+import { User } from '../user/user.model';
 import { recordAudit } from '../audit/audit.service';
 import { findVisibleProject } from '../project/project.service';
 import type { CreateApprovalInput, DecisionInput, ListApprovalsQuery } from './approval.schema';
@@ -28,6 +30,11 @@ export async function createApproval(auth: AuthContext, input: CreateApprovalInp
     actorId: auth.userId, orgId: auth.orgId, action: 'APPROVAL_REQUESTED', resourceType: 'Approval', resourceId: approval._id,
   });
   emitToOrg(auth.orgId, 'approval:created', { id: approval.id, projectId: input.projectId });
+  // The people who can decide it (admins and project managers of this org) are told.
+  const reviewers = await User.find({ orgId: auth.orgId, role: { $in: ['ORG_ADMIN', 'PROJECT_MANAGER'] }, isActive: true }).select('_id');
+  await notifyUsers(auth.orgId, reviewers.map((u) => String(u._id)), auth.userId, {
+    type: 'APPROVAL_REQUESTED', message: `New approval request: "${input.title}"`, link: '/approvals',
+  });
   return getApproval(auth, approval.id);
 }
 
@@ -77,5 +84,10 @@ export async function decideApproval(auth: AuthContext, id: string, input: Decis
     resourceId: updated._id,
   });
   emitToOrg(auth.orgId, 'approval:updated', { id: updated.id, projectId: String(updated.projectId) });
+  await notifyUsers(auth.orgId, [String(updated.requestedBy)], auth.userId, {
+    type: 'APPROVAL_DECIDED',
+    message: `Your request "${updated.title}" was ${input.decision === 'APPROVED' ? 'approved' : 'rejected'}: ${input.comment}`,
+    link: '/approvals',
+  });
   return getApproval(auth, id);
 }

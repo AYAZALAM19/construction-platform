@@ -4,6 +4,7 @@ import { listPage, searchFilter, sortSpec } from '../../lib/listing';
 import type { AuthContext } from '../../lib/roles';
 import { createScoped, tenantFilter } from '../../lib/tenant';
 import { emitToOrg } from '../../socket/emit';
+import { notifyUsers } from '../notification/notification.service';
 import { recordAudit } from '../audit/audit.service';
 import { findVisibleProject } from '../project/project.service';
 import type { CreateTaskInput, ListTasksQuery, UpdateTaskInput } from './task.schema';
@@ -64,7 +65,7 @@ async function assertDependenciesDone(auth: AuthContext, dependencyIds: string[]
 }
 
 // Loads a task and checks the caller may see its project. 404 for anything else.
-async function findVisibleTask(auth: AuthContext, id: string) {
+export async function findVisibleTask(auth: AuthContext, id: string) {
   const task = isValidObjectId(id) ? await Task.findOne(tenantFilter(auth, { _id: id })) : null;
   if (!task) throw NOT_FOUND();
   const project = await findVisibleProject(auth, String(task.projectId)); // contractors: must be a member
@@ -92,6 +93,9 @@ export async function createTask(auth: AuthContext, input: CreateTaskInput) {
     actorId: auth.userId, orgId: auth.orgId, action: 'TASK_CREATED', resourceType: 'Task', resourceId: task._id,
   });
   emitToOrg(auth.orgId, 'task:created', { id: task.id, projectId: input.projectId });
+  await notifyUsers(auth.orgId, [input.assigneeId], auth.userId, {
+    type: 'TASK_ASSIGNED', message: `You were assigned "${task.title}"`, link: `/projects/${input.projectId}/board`,
+  });
   return task;
 }
 
@@ -171,6 +175,12 @@ export async function updateTask(auth: AuthContext, id: string, input: UpdateTas
     resourceId: updated._id,
   });
   emitToOrg(auth.orgId, 'task:updated', { id, projectId });
+  // Tell the new assignee, but only when the assignee really changed.
+  if (changes.assigneeId && changes.assigneeId !== String(task.assigneeId)) {
+    await notifyUsers(auth.orgId, [changes.assigneeId], auth.userId, {
+      type: 'TASK_ASSIGNED', message: `You were assigned "${updated.title}"`, link: `/projects/${projectId}/board`,
+    });
+  }
   return updated;
 }
 
