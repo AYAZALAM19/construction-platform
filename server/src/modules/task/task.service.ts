@@ -1,11 +1,12 @@
 import { isValidObjectId } from 'mongoose';
 import { AppError } from '../../lib/AppError';
+import { listPage, searchFilter, sortSpec } from '../../lib/listing';
 import type { AuthContext } from '../../lib/roles';
 import { createScoped, tenantFilter } from '../../lib/tenant';
 import { emitToOrg } from '../../socket/emit';
 import { recordAudit } from '../audit/audit.service';
 import { findVisibleProject } from '../project/project.service';
-import type { CreateTaskInput, UpdateTaskInput } from './task.schema';
+import type { CreateTaskInput, ListTasksQuery, UpdateTaskInput } from './task.schema';
 import { Task } from './task.model';
 
 const NOT_FOUND = () => new AppError(404, 'NOT_FOUND', 'Not found');
@@ -94,9 +95,17 @@ export async function createTask(auth: AuthContext, input: CreateTaskInput) {
   return task;
 }
 
-export async function listTasks(auth: AuthContext, projectId: string) {
-  await findVisibleProject(auth, projectId); // 404 if another org, or a contractor not on the project
-  return Task.find(tenantFilter(auth, { projectId })).sort({ status: 1, position: 1 });
+export async function listTasks(auth: AuthContext, query: ListTasksQuery) {
+  await findVisibleProject(auth, query.projectId); // 404 if another org, or a contractor not on the project
+  const filter = tenantFilter(auth, {
+    projectId: query.projectId,
+    ...(query.status && { status: query.status }),
+    ...(query.priority && { priority: query.priority }),
+    ...(query.assigneeId && { assigneeId: query.assigneeId }),
+    ...searchFilter(['title'], query.search),
+  });
+  // Without a sort the Kanban board order is kept: by column, then by position inside the column.
+  return listPage(Task, filter, sortSpec(query.sort, query.order, { status: 1, position: 1 }), query);
 }
 
 export async function getTask(auth: AuthContext, id: string) {

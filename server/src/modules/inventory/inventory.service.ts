@@ -1,13 +1,14 @@
 import mongoose, { isValidObjectId } from 'mongoose';
 import { AppError } from '../../lib/AppError';
 import type { AuthContext } from '../../lib/roles';
-import { createScoped, findByIdScoped, findScoped, tenantFilter } from '../../lib/tenant';
+import { listPage, searchFilter, sortSpec } from '../../lib/listing';
+import { createScoped, findByIdScoped, tenantFilter } from '../../lib/tenant';
 import { emitToOrg } from '../../socket/emit';
 import { recordAudit } from '../audit/audit.service';
 import { findVisibleProject } from '../project/project.service';
 import { Allocation } from './allocation.model';
 import { InventoryItem } from './inventoryItem.model';
-import type { AllocateInput, CreateItemInput, UpdateItemInput } from './inventory.schema';
+import type { AllocateInput, CreateItemInput, ListItemsQuery, UpdateItemInput } from './inventory.schema';
 
 export async function createItem(auth: AuthContext, input: CreateItemInput) {
   const item = await createScoped(InventoryItem, auth, input);
@@ -18,8 +19,12 @@ export async function createItem(auth: AuthContext, input: CreateItemInput) {
   return item;
 }
 
-export function listItems(auth: AuthContext) {
-  return findScoped(InventoryItem, auth).sort({ name: 1 });
+export function listItems(auth: AuthContext, query: ListItemsQuery) {
+  const lowStock = query.lowStock
+    ? { lowStockThreshold: { $exists: true }, $expr: { $lte: ['$quantity', '$lowStockThreshold'] } }
+    : {};
+  const filter = tenantFilter(auth, { ...lowStock, ...searchFilter(['name', 'sku'], query.search) });
+  return listPage(InventoryItem, filter, sortSpec(query.sort, query.order, { name: 1, _id: 1 }), query);
 }
 
 export async function updateItem(auth: AuthContext, id: string, input: UpdateItemInput) {

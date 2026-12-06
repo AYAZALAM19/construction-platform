@@ -1,7 +1,7 @@
 import type { RequestHandler } from 'express';
 import { getAuth } from '../../middleware/auth';
 import { objectId } from '../project/project.schema';
-import { assignProjectBody, createContractorBody, updateContractorBody } from './contractor.schema';
+import { assignProjectBody, createContractorBody, listContractorsQuery, updateContractorBody } from './contractor.schema';
 import * as contractorService from './contractor.service';
 
 export const create: RequestHandler = async (req, res) => {
@@ -10,7 +10,7 @@ export const create: RequestHandler = async (req, res) => {
 };
 
 export const list: RequestHandler = async (req, res) => {
-  res.json({ items: await contractorService.listContractors(getAuth(req)) });
+  res.json(await contractorService.listContractors(getAuth(req), listContractorsQuery.parse(req.query)));
 };
 
 export const getOne: RequestHandler = async (req, res) => {

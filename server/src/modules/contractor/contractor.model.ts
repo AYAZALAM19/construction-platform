@@ -23,5 +23,8 @@ const contractorSchema = new Schema(
 // "Contractors of this org" and "the contractor linked to this user".
 contractorSchema.index({ orgId: 1, createdAt: -1 });
 contractorSchema.index({ orgId: 1, userId: 1 });
+// Filter by trade and sort by name.
+contractorSchema.index({ orgId: 1, trade: 1, name: 1 });
+contractorSchema.index({ orgId: 1, name: 1 });
 
 export const Contractor = model('Contractor', contractorSchema);

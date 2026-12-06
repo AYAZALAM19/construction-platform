@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { listingFields, sortBy } from '../../lib/listing';
 import { objectId } from '../project/project.schema';
 import { TASK_PRIORITIES, TASK_STATUSES } from './task.model';
 
@@ -31,7 +32,15 @@ export const updateTaskBody = z
   .partial({ title: true, description: true, status: true, priority: true, assigneeId: true, dueDate: true, dependencies: true, position: true })
   .refine((body) => Object.keys(body).some((key) => key !== 'version'), { message: 'Nothing to update' });
 
-export const listTasksQuery = z.object({ projectId: objectId });
+export const listTasksQuery = z.object({
+  ...listingFields,
+  projectId: objectId,
+  status: z.enum(TASK_STATUSES).optional(),
+  priority: z.enum(TASK_PRIORITIES).optional(),
+  assigneeId: objectId.optional(),
+  sort: sortBy(['dueDate', 'title', 'createdAt']), // without a sort the board order is kept
+});
+export type ListTasksQuery = z.infer<typeof listTasksQuery>;
 
 export type CreateTaskInput = z.infer<typeof createTaskBody>;
 export type UpdateTaskInput = z.infer<typeof updateTaskBody>;

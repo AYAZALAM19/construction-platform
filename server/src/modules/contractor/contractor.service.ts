@@ -7,7 +7,9 @@ import { recordAudit } from '../audit/audit.service';
 import { findVisibleProject } from '../project/project.service';
 import { User } from '../user/user.model';
 import type { CreateContractorInput, UpdateContractorInput } from './contractor.schema';
+import { listPage, searchFilter, sortSpec } from '../../lib/listing';
 import { Contractor } from './contractor.model';
+import type { ListContractorsQuery } from './contractor.schema';
 
 // Same idea as visibleProjectFilter: tenant filter, plus a CONTRACTOR user only sees
 // the contractor record that is linked to them.
@@ -45,8 +47,13 @@ export async function createContractor(auth: AuthContext, input: CreateContracto
   return contractor;
 }
 
-export function listContractors(auth: AuthContext) {
-  return Contractor.find(visibleContractorFilter(auth)).sort({ createdAt: -1 });
+export function listContractors(auth: AuthContext, query: ListContractorsQuery) {
+  const filter = visibleContractorFilter(auth, {
+    ...(query.trade && { trade: query.trade }),
+    ...(query.active !== undefined && { isActive: query.active }),
+    ...searchFilter(['name', 'trade', 'contactName'], query.search),
+  });
+  return listPage(Contractor, filter, sortSpec(query.sort, query.order, { createdAt: -1, _id: -1 }), query);
 }
 
 export function getContractor(auth: AuthContext, id: string) {

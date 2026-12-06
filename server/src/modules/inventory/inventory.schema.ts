@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { listingFields, queryBoolean, sortBy } from '../../lib/listing';
 import { objectId } from '../project/project.schema';
 
 // A quantity is always a positive, finite number (zero and negatives are rejected).
@@ -34,3 +35,10 @@ export const listAllocationsQuery = z.object({ projectId: objectId.optional() })
 export type CreateItemInput = z.infer<typeof createItemBody>;
 export type UpdateItemInput = z.infer<typeof updateItemBody>;
 export type AllocateInput = z.infer<typeof allocateBody>;
+
+export const listItemsQuery = z.object({
+  ...listingFields,
+  lowStock: queryBoolean, // lowStock=true: only items at or below their own threshold
+  sort: sortBy(['name', 'quantity', 'createdAt']),
+});
+export type ListItemsQuery = z.infer<typeof listItemsQuery>;

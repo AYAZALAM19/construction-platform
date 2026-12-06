@@ -40,5 +40,8 @@ const projectSchema = new Schema(
 projectSchema.index({ orgId: 1, createdAt: -1 });
 // Used for "projects this contractor is assigned to".
 projectSchema.index({ orgId: 1, members: 1 });
+// Filter by status and sort by name.
+projectSchema.index({ orgId: 1, status: 1, createdAt: -1 });
+projectSchema.index({ orgId: 1, name: 1 });
 
 export const Project = model('Project', projectSchema);

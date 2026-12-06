@@ -1,6 +1,6 @@
 import type { RequestHandler } from 'express';
 import { getAuth } from '../../middleware/auth';
-import { allocateBody, createItemBody, listAllocationsQuery, restockBody, updateItemBody } from './inventory.schema';
+import { allocateBody, createItemBody, listAllocationsQuery, listItemsQuery, restockBody, updateItemBody } from './inventory.schema';
 import * as inventoryService from './inventory.service';
 
 export const createItem: RequestHandler = async (req, res) => {
@@ -9,7 +9,7 @@ export const createItem: RequestHandler = async (req, res) => {
 };
 
 export const listItems: RequestHandler = async (req, res) => {
-  res.json({ items: await inventoryService.listItems(getAuth(req)) });
+  res.json(await inventoryService.listItems(getAuth(req), listItemsQuery.parse(req.query)));
 };
 
 export const updateItem: RequestHandler = async (req, res) => {

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { listingFields, queryBoolean, sortBy } from '../../lib/listing';
 import { objectId } from '../project/project.schema';
 
 // An optional text field may be sent as "" to clear it.
@@ -28,3 +29,11 @@ export const assignProjectBody = z.object({ projectId: objectId });
 
 export type CreateContractorInput = z.infer<typeof createContractorBody>;
 export type UpdateContractorInput = z.infer<typeof updateContractorBody>;
+
+export const listContractorsQuery = z.object({
+  ...listingFields,
+  trade: z.string().trim().max(80).optional(),
+  active: queryBoolean,
+  sort: sortBy(['name', 'trade', 'createdAt']),
+});
+export type ListContractorsQuery = z.infer<typeof listContractorsQuery>;

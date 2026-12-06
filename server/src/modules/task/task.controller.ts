@@ -9,8 +9,7 @@ export const create: RequestHandler = async (req, res) => {
 };
 
 export const list: RequestHandler = async (req, res) => {
-  const { projectId } = listTasksQuery.parse(req.query);
-  res.json({ items: await taskService.listTasks(getAuth(req), projectId) });
+  res.json(await taskService.listTasks(getAuth(req), listTasksQuery.parse(req.query)));
 };
 
 export const getOne: RequestHandler = async (req, res) => {

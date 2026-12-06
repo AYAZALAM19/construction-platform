@@ -12,8 +12,7 @@ export const create: RequestHandler = async (req, res) => {
 };
 
 export const list: RequestHandler = async (req, res) => {
-  const { status } = listProjectsQuery.parse(req.query);
-  res.json({ items: await projectService.listProjects(getAuth(req), status) });
+  res.json(await projectService.listProjects(getAuth(req), listProjectsQuery.parse(req.query)));
 };
 
 export const getOne: RequestHandler = async (req, res) => {

@@ -1,5 +1,6 @@
 import { isValidObjectId } from 'mongoose';
 import { z } from 'zod';
+import { listingFields, sortBy } from '../../lib/listing';
 import { MILESTONE_STATUSES, PROJECT_STATUSES } from './project.model';
 
 export const objectId = z.string().refine(isValidObjectId, 'Invalid id');
@@ -24,7 +25,12 @@ export const createProjectBody = fields
 
 export const updateProjectBody = fields.partial().refine(endAfterStart, endAfterStartIssue);
 
-export const listProjectsQuery = z.object({ status: z.enum(PROJECT_STATUSES).optional() });
+export const listProjectsQuery = z.object({
+  ...listingFields,
+  status: z.enum(PROJECT_STATUSES).optional(),
+  sort: sortBy(['name', 'createdAt', 'startDate', 'endDate', 'budget']),
+});
+export type ListProjectsQuery = z.infer<typeof listProjectsQuery>;
 
 export const createMilestoneBody = z.object({
   title: z.string().trim().min(1).max(200),

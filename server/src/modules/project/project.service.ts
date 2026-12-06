@@ -1,11 +1,12 @@
 import { isValidObjectId } from 'mongoose';
 import { AppError } from '../../lib/AppError';
 import type { AuthContext } from '../../lib/roles';
+import { listPage, searchFilter, sortSpec } from '../../lib/listing';
 import { createScoped, findByIdScoped, tenantFilter } from '../../lib/tenant';
 import { emitToOrg } from '../../socket/emit';
 import { recordAudit } from '../audit/audit.service';
 import { User } from '../user/user.model';
-import type { CreateMilestoneInput, CreateProjectInput, UpdateMilestoneInput, UpdateProjectInput } from './project.schema';
+import type { CreateMilestoneInput, CreateProjectInput, ListProjectsQuery, UpdateMilestoneInput, UpdateProjectInput } from './project.schema';
 import { Project } from './project.model';
 
 // Same as tenantFilter, plus: a CONTRACTOR only sees projects they are assigned to.
@@ -33,8 +34,9 @@ export async function createProject(auth: AuthContext, input: CreateProjectInput
   return project;
 }
 
-export function listProjects(auth: AuthContext, status?: string) {
-  return Project.find(visibleProjectFilter(auth, status ? { status } : {})).sort({ createdAt: -1 });
+export function listProjects(auth: AuthContext, query: ListProjectsQuery) {
+  const filter = visibleProjectFilter(auth, { ...(query.status && { status: query.status }), ...searchFilter(['name', 'location'], query.search) });
+  return listPage(Project, filter, sortSpec(query.sort, query.order, { createdAt: -1, _id: -1 }), query);
 }
 
 export async function getProject(auth: AuthContext, id: string) {
