@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { api } from '@/lib/api';
 import { canManageProjects } from '@/lib/permissions';
 import { addMember, createProject, fetchProject, fetchProjects, removeMember, updateProject } from '@/lib/projects-api';
-import { availableMembers, formatDate, STATUS_LABELS } from '@/lib/projects';
+import { availableMembers, countByStatus, formatDate, STATUS_LABELS } from '@/lib/projects';
 
 function fakeNetwork(reply: unknown) {
   const sent: InternalAxiosRequestConfig[] = [];
@@ -90,5 +90,12 @@ describe('labels and dates', () => {
   it('formatDate handles missing and real dates', () => {
     expect(formatDate(undefined)).toBe('—');
     expect(formatDate('2026-06-10T00:00:00.000Z')).toMatch(/2026/);
+  });
+});
+
+describe('countByStatus', () => {
+  it('counts projects per status, including zeros', () => {
+    const counts = countByStatus([{ status: 'ACTIVE' }, { status: 'ACTIVE' }, { status: 'COMPLETED' }]);
+    expect(counts).toEqual({ PLANNING: 0, ACTIVE: 2, ON_HOLD: 0, COMPLETED: 1 });
   });
 });

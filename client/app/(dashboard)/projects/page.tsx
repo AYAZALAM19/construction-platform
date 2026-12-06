@@ -3,23 +3,33 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { PageHeader } from '@/components/PageHeader';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { getErrorMessage } from '@/lib/errors';
 import { canManageProjects } from '@/lib/permissions';
 import { PROJECT_STATUSES, STATUS_LABELS, type ProjectStatus, formatDate } from '@/lib/projects';
 import { createProject, fetchProjects } from '@/lib/projects-api';
 import { useAuthStore } from '@/stores/auth.store';
 
+// The select needs a real value for "no filter", so "ALL" stands for it.
+const FILTER_ITEMS: Record<string, string> = { ALL: 'All statuses', ...STATUS_LABELS };
+
 export default function ProjectsPage() {
   const user = useAuthStore((state) => state.user);
   const queryClient = useQueryClient();
-  const [status, setStatus] = useState<ProjectStatus | ''>('');
+  const [status, setStatus] = useState<ProjectStatus | 'ALL'>('ALL');
   const [name, setName] = useState('');
   const [location, setLocation] = useState('');
 
   // The status is part of the key, so each filter is cached separately.
   const projects = useQuery({
     queryKey: ['projects', status],
-    queryFn: () => fetchProjects(status || undefined),
+    queryFn: () => fetchProjects(status === 'ALL' ? undefined : status),
   });
 
   const create = useMutation({
@@ -38,49 +48,62 @@ export default function ProjectsPage() {
 
   return (
     <>
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Projects</h1>
-        <select
-          aria-label="Filter by status" value={status}
-          onChange={(e) => setStatus(e.target.value as ProjectStatus | '')}
-          className="rounded border border-slate-300 px-2 py-1 text-sm"
-        >
-          <option value="">All statuses</option>
-          {PROJECT_STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
-        </select>
-      </div>
+      <PageHeader
+        title="Projects"
+        description="All construction sites you can access."
+        actions={
+          <Select items={FILTER_ITEMS} value={status} onValueChange={(v) => setStatus((v ?? 'ALL') as ProjectStatus | 'ALL')}>
+            <SelectTrigger aria-label="Filter by status" className="w-40 bg-card">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All statuses</SelectItem>
+              {PROJECT_STATUSES.map((s) => <SelectItem key={s} value={s}>{STATUS_LABELS[s]}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        }
+      />
 
       {user && canManageProjects(user.role) && (
-        <form onSubmit={handleCreate} className="mt-4 flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4">
-          <label className="text-sm">
-            Name
-            <input required value={name} onChange={(e) => setName(e.target.value)} className="mt-1 block rounded border border-slate-300 px-2 py-1" />
-          </label>
-          <label className="text-sm">
-            Location
-            <input value={location} onChange={(e) => setLocation(e.target.value)} className="mt-1 block rounded border border-slate-300 px-2 py-1" />
-          </label>
-          <button type="submit" disabled={create.isPending} className="rounded bg-slate-900 px-3 py-1.5 text-sm text-white disabled:opacity-50">
-            {create.isPending ? 'Creating…' : 'New project'}
-          </button>
-          {create.isError && <p role="alert" className="w-full text-sm text-red-700">{getErrorMessage(create.error)}</p>}
-        </form>
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>Add a project</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleCreate} className="flex flex-wrap items-end gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="project-name">Name</Label>
+                <Input id="project-name" required value={name} onChange={(e) => setName(e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="project-location">Location</Label>
+                <Input id="project-location" value={location} onChange={(e) => setLocation(e.target.value)} />
+              </div>
+              <Button type="submit" disabled={create.isPending}>{create.isPending ? 'Creating…' : 'New project'}</Button>
+              {create.isError && <p role="alert" className="w-full text-sm text-destructive">{getErrorMessage(create.error)}</p>}
+            </form>
+          </CardContent>
+        </Card>
       )}
 
-      {projects.isPending && <p className="mt-6 text-slate-500">Loading…</p>}
-      {projects.isError && <p role="alert" className="mt-6 text-red-700">{getErrorMessage(projects.error)}</p>}
-      {projects.data?.length === 0 && <p className="mt-6 text-slate-500">No projects yet.</p>}
+      {projects.isPending && <p className="mt-6 text-muted-foreground">Loading…</p>}
+      {projects.isError && <p role="alert" className="mt-6 text-destructive">{getErrorMessage(projects.error)}</p>}
+      {projects.data?.length === 0 && <p className="mt-6 text-muted-foreground">No projects yet.</p>}
 
       <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {projects.data?.map((p) => (
           <li key={p.id}>
-            <Link href={`/projects/${p.id}`} className="block rounded-lg border border-slate-200 bg-white p-4 hover:border-slate-400">
-              <p className="font-medium">{p.name}</p>
-              <p className="text-sm text-slate-500">{p.location ?? 'No location'}</p>
-              <p className="mt-2 flex justify-between text-xs text-slate-600">
-                <span className="rounded bg-slate-100 px-2 py-0.5">{STATUS_LABELS[p.status]}</span>
-                <span>{p.members.length} members · {formatDate(p.endDate)}</span>
-              </p>
+            <Link href={`/projects/${p.id}`}>
+              <Card className="transition-colors hover:ring-foreground/30">
+                <CardHeader>
+                  <CardTitle>{p.name}</CardTitle>
+                  <p className="text-sm text-muted-foreground">{p.location ?? 'No location'}</p>
+                </CardHeader>
+                <CardContent className="flex items-center justify-between text-xs text-muted-foreground">
+                  <Badge variant="secondary">{STATUS_LABELS[p.status]}</Badge>
+                  <span>{p.members.length} members · {formatDate(p.endDate)}</span>
+                </CardContent>
+              </Card>
             </Link>
           </li>
         ))}

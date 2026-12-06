@@ -19,3 +19,10 @@ export function availableMembers(users: ManagedUser[], members: { id: string }[]
   const taken = new Set(members.map((m) => m.id));
   return users.filter((u) => u.isActive && !taken.has(u.id));
 }
+
+// How many projects are in each status, for the dashboard cards.
+export function countByStatus(projects: { status: ProjectStatus }[]): Record<ProjectStatus, number> {
+  const counts: Record<ProjectStatus, number> = { PLANNING: 0, ACTIVE: 0, ON_HOLD: 0, COMPLETED: 0 };
+  for (const p of projects) counts[p.status] += 1;
+  return counts;
+}
