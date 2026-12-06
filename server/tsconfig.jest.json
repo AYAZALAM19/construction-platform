@@ -1,0 +1,6 @@
+{
+  // Used only by Jest: transpile each file on its own (no type-check, much less memory).
+  // Real type-checking is `pnpm typecheck` (tsc --noEmit), which uses tsconfig.json.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "isolatedModules": true }
+}
