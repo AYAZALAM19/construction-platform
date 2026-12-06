@@ -25,6 +25,9 @@ export const AUDIT_ACTIONS = [
   'CONTRACTOR_UPDATED',
   'DOCUMENT_CREATED',
   'DOCUMENT_DELETED',
+  'MILESTONE_ADDED',
+  'MILESTONE_UPDATED',
+  'EXPENSE_RECORDED',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

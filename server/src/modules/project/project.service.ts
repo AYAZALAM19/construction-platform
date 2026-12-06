@@ -5,7 +5,7 @@ import { createScoped, findByIdScoped, tenantFilter } from '../../lib/tenant';
 import { emitToOrg } from '../../socket/emit';
 import { recordAudit } from '../audit/audit.service';
 import { User } from '../user/user.model';
-import type { CreateProjectInput, UpdateProjectInput } from './project.schema';
+import type { CreateMilestoneInput, CreateProjectInput, UpdateMilestoneInput, UpdateProjectInput } from './project.schema';
 import { Project } from './project.model';
 
 // Same as tenantFilter, plus: a CONTRACTOR only sees projects they are assigned to.
@@ -84,4 +84,35 @@ export async function removeMember(auth: AuthContext, projectId: string, userId:
   });
   emitToOrg(auth.orgId, 'project:updated', { id: project.id });
   return updated!.populate('members', MEMBER_FIELDS);
+}
+
+// ---------- milestones ----------
+export async function addMilestone(auth: AuthContext, projectId: string, input: CreateMilestoneInput) {
+  const project = await findVisibleProject(auth, projectId);
+  // $push is one atomic update, so two managers adding milestones at once both succeed.
+  const updated = await Project.findByIdAndUpdate(project._id, { $push: { milestones: input } }, { returnDocument: 'after', runValidators: true });
+  await recordAudit({
+    actorId: auth.userId, orgId: auth.orgId, action: 'MILESTONE_ADDED', resourceType: 'Project', resourceId: project._id,
+  });
+  emitToOrg(auth.orgId, 'project:updated', { id: project.id });
+  return updated!.populate('members', MEMBER_FIELDS);
+}
+
+export async function updateMilestone(auth: AuthContext, projectId: string, milestoneId: string, input: UpdateMilestoneInput) {
+  const project = await findVisibleProject(auth, projectId);
+  const milestone = isValidObjectId(milestoneId) ? project.milestones.id(milestoneId) : null;
+  if (!milestone) throw new AppError(404, 'NOT_FOUND', 'Not found');
+
+  const wasCompleted = milestone.status === 'COMPLETED';
+  milestone.set(input);
+  // completedAt follows the status: set when it becomes COMPLETED, cleared when it is reopened.
+  if (input.status === 'COMPLETED' && !wasCompleted) milestone.completedAt = new Date();
+  if (input.status === 'PENDING') milestone.completedAt = undefined;
+
+  await project.save();
+  await recordAudit({
+    actorId: auth.userId, orgId: auth.orgId, action: 'MILESTONE_UPDATED', resourceType: 'Project', resourceId: project._id,
+  });
+  emitToOrg(auth.orgId, 'project:updated', { id: project.id });
+  return project.populate('members', MEMBER_FIELDS);
 }

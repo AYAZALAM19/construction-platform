@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { authenticate, requireRole } from '../../middleware/auth';
-import { addMember, create, getOne, list, removeMember, update } from './project.controller';
+import { addMember, addMilestone, budget, create, getOne, list, removeMember, update, updateMilestone } from './project.controller';
 
 export const projectRouter = Router();
 
@@ -11,5 +11,8 @@ projectRouter.get('/', list); // every role; the service narrows what a CONTRACT
 projectRouter.get('/:id', getOne);
 projectRouter.post('/', canManage, create);
 projectRouter.patch('/:id', canManage, update);
+projectRouter.get('/:id/budget', canManage, budget); // money is for ORG_ADMIN and PROJECT_MANAGER only
+projectRouter.post('/:id/milestones', canManage, addMilestone);
+projectRouter.patch('/:id/milestones/:milestoneId', canManage, updateMilestone);
 projectRouter.post('/:id/members', canManage, addMember);
 projectRouter.delete('/:id/members/:userId', canManage, removeMember);

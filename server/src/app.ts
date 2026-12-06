@@ -9,6 +9,7 @@ import { approvalRouter } from './modules/approval/approval.routes';
 import { contractorRouter } from './modules/contractor/contractor.routes';
 import { dashboardRouter } from './modules/dashboard/dashboard.routes';
 import { documentRouter } from './modules/document/document.routes';
+import { expenseRouter } from './modules/expense/expense.routes';
 import { inventoryRouter } from './modules/inventory/inventory.routes';
 import { projectRouter } from './modules/project/project.routes';
 import { taskRouter } from './modules/task/task.routes';
@@ -38,6 +39,7 @@ export function createApp({ clientOrigin }: AppOptions) {
   app.use('/api/approvals', approvalRouter);
   app.use('/api/contractors', contractorRouter);
   app.use('/api/documents', documentRouter);
+  app.use('/api/expenses', expenseRouter);
   app.use('/api/dashboard', dashboardRouter);
   app.use('/api/audit-logs', auditRouter);
 
