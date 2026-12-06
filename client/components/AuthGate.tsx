@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
+import { RealtimeSync } from '@/components/RealtimeSync';
 import { fetchMe } from '@/lib/auth-api';
 import { canAccess } from '@/lib/permissions';
 import { useAuthStore } from '@/stores/auth.store';
@@ -34,5 +35,10 @@ export function AuthGate({ children }: { children: ReactNode }) {
     );
   }
 
-  return <>{children}</>;
+  return (
+    <>
+      <RealtimeSync />
+      {children}
+    </>
+  );
 }

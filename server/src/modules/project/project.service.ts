@@ -2,6 +2,7 @@ import { isValidObjectId } from 'mongoose';
 import { AppError } from '../../lib/AppError';
 import type { AuthContext } from '../../lib/roles';
 import { createScoped, findByIdScoped, tenantFilter } from '../../lib/tenant';
+import { emitToOrg } from '../../socket/emit';
 import { recordAudit } from '../audit/audit.service';
 import { User } from '../user/user.model';
 import type { CreateProjectInput, UpdateProjectInput } from './project.schema';
@@ -28,6 +29,7 @@ export async function createProject(auth: AuthContext, input: CreateProjectInput
   await recordAudit({
     actorId: auth.userId, orgId: auth.orgId, action: 'PROJECT_CREATED', resourceType: 'Project', resourceId: project._id,
   });
+  emitToOrg(auth.orgId, 'project:created', { id: project.id });
   return project;
 }
 
@@ -55,6 +57,7 @@ export async function updateProject(auth: AuthContext, id: string, input: Update
   await recordAudit({
     actorId: auth.userId, orgId: auth.orgId, action: 'PROJECT_UPDATED', resourceType: 'Project', resourceId: project._id,
   });
+  emitToOrg(auth.orgId, 'project:updated', { id: project.id });
   return project.populate('members', MEMBER_FIELDS);
 }
 
@@ -69,6 +72,7 @@ export async function addMember(auth: AuthContext, projectId: string, userId: st
   await recordAudit({
     actorId: auth.userId, orgId: auth.orgId, action: 'PROJECT_MEMBER_ADDED', resourceType: 'Project', resourceId: project._id,
   });
+  emitToOrg(auth.orgId, 'project:updated', { id: project.id });
   return updated!.populate('members', MEMBER_FIELDS);
 }
 
@@ -78,5 +82,6 @@ export async function removeMember(auth: AuthContext, projectId: string, userId:
   await recordAudit({
     actorId: auth.userId, orgId: auth.orgId, action: 'PROJECT_MEMBER_REMOVED', resourceType: 'Project', resourceId: project._id,
   });
+  emitToOrg(auth.orgId, 'project:updated', { id: project.id });
   return updated!.populate('members', MEMBER_FIELDS);
 }

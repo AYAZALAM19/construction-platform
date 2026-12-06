@@ -4,6 +4,6 @@ import { listAuditLogs } from './audit.service';
 import { listAuditQuery } from './audit.schema';
 
 export const list: RequestHandler = async (req, res) => {
-  const { page, limit } = listAuditQuery.parse(req.query);
-  res.json(await listAuditLogs(getAuth(req), page, limit));
+  const { page, limit, action, resourceType } = listAuditQuery.parse(req.query);
+  res.json(await listAuditLogs(getAuth(req), page, limit, { action, resourceType }));
 };

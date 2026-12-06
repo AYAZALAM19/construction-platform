@@ -3,6 +3,7 @@ import type { ClientSession } from 'mongoose';
 import { AppError } from '../../lib/AppError';
 import type { AuthContext, Role } from '../../lib/roles';
 import { findByIdScoped, findScoped } from '../../lib/tenant';
+import { emitToOrg } from '../../socket/emit';
 import { recordAudit } from '../audit/audit.service';
 import type { CreateUserInput, UpdateUserInput } from './user.schema';
 import { User } from './user.model';
@@ -26,6 +27,7 @@ export async function createUser(auth: AuthContext, input: CreateUserInput) {
   await recordAudit({
     actorId: auth.userId, orgId: auth.orgId, action: 'USER_CREATED', resourceType: 'User', resourceId: user._id,
   });
+  emitToOrg(auth.orgId, 'user:updated', { id: user.id });
   return user;
 }
 
@@ -51,6 +53,7 @@ export async function updateUser(auth: AuthContext, id: string, input: UpdateUse
   await recordAudit({
     actorId: auth.userId, orgId: auth.orgId, action: 'USER_UPDATED', resourceType: 'User', resourceId: user._id,
   });
+  emitToOrg(auth.orgId, 'user:updated', { id: user.id });
   return user;
 }
 
