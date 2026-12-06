@@ -1,21 +1,11 @@
 import mongoose from 'mongoose';
-import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import request from 'supertest';
 import { createApp } from '../src/app';
 import { connectDb, disconnectDb } from '../src/config/db';
+import { useTestDb } from './helpers/testDb';
 
 const app = createApp({ clientOrigin: 'http://localhost:3000' });
-let replSet: MongoMemoryReplSet;
-
-beforeAll(async () => {
-  replSet = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
-  await connectDb(replSet.getUri());
-}, 600000);
-
-afterAll(async () => {
-  await disconnectDb();
-  await replSet?.stop();
-});
+useTestDb();
 
 describe('GET /api/health', () => {
   it('returns 200 when the database is connected', async () => {
@@ -38,6 +28,6 @@ describe('GET /api/health', () => {
     const res = await request(app).get('/api/health');
     expect(res.status).toBe(503);
     expect(res.body).toEqual({ status: 'error', db: 'disconnected' });
-    await connectDb(replSet.getUri());
+    await connectDb(process.env.TEST_MONGO_URI!); // reconnect so cleanup can run
   });
 });
