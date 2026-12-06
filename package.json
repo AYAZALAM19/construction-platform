@@ -1,0 +1,16 @@
+{
+  "name": "construction-platform",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "pnpm@10.29.3",
+  "scripts": {
+    "setup": "pnpm install && pnpm --dir server install && pnpm --dir client install",
+    "dev": "concurrently -n server,client -c blue,green \"pnpm --dir server dev\" \"pnpm --dir client dev\"",
+    "build": "pnpm --dir server build && pnpm --dir client build",
+    "test": "pnpm --dir server test && pnpm --dir client test",
+    "seed": "pnpm --dir server seed"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}

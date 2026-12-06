@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.next/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+*.log
+
+# Secrets: only the .env.example files are committed
+.env
+.env.*
+!.env.example
