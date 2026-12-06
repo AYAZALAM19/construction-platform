@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SiteManager - How the system works</title>
+<style>
+  :root {
+    --navy: #0f172a; --navy2: #1e293b; --orange: #f97316; --bg: #f1f5f9; --card: #fff;
+    --border: #e2e8f0; --text: #0f172a; --muted: #64748b; --ok: #16a34a; --bad: #dc2626; --plan: #94a3b8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  header { background: var(--navy); color: #fff; padding: 16px 24px; }
+  header h1 { margin: 0; font-size: 20px; }
+  header p { margin: 4px 0 0; color: #94a3b8; font-size: 13px; }
+  nav { display: flex; gap: 6px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5; }
+  nav button { border: 1px solid var(--border); background: #fff; padding: 7px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+  nav button.active { background: var(--orange); border-color: var(--orange); color: #fff; font-weight: 600; }
+  main { max-width: 1050px; margin: 0 auto; padding: 24px; }
+  h2 { margin: 0 0 4px; font-size: 20px; }
+  .lead { color: var(--muted); margin: 0 0 16px; font-size: 14px; line-height: 1.5; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  .stage { position: relative; display: grid; gap: 14px; padding: 30px 8px 64px; }
+  .node { position: relative; border: 2px solid var(--border); background: #fff; border-radius: 10px; padding: 10px; text-align: center; font-size: 13px; transition: all .35s; min-height: 64px; display: flex; flex-direction: column; justify-content: center; }
+  .node b { display: block; }
+  .node small { color: var(--muted); font-size: 11px; }
+  .node.active { border-color: var(--orange); background: #fff7ed; box-shadow: 0 0 0 4px rgba(249,115,22,.18); transform: translateY(-3px); }
+  .node.bad { border-color: var(--bad); background: #fef2f2; box-shadow: 0 0 0 4px rgba(220,38,38,.15); }
+  .node.passed { border-color: var(--ok); background: #f0fdf4; }
+  .node.planned { border-style: dashed; color: var(--plan); }
+  .tag { position: absolute; top: -9px; right: 8px; font-size: 10px; padding: 1px 6px; border-radius: 99px; background: var(--ok); color: #fff; }
+  .tag.plan { background: var(--plan); }
+  .token { position: absolute; z-index: 3; padding: 4px 9px; border-radius: 99px; background: var(--orange); color: #fff; font-size: 11px; white-space: nowrap; transition: left .6s ease, top .6s ease; transform: translateX(-50%); pointer-events: none; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+  .token.bad { background: var(--bad); }
+  .token.done { background: var(--ok); }
+  .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .btn { border: 1px solid var(--navy); background: var(--navy); color: #fff; padding: 7px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+  .btn.ghost { background: #fff; color: var(--navy); }
+  .btn.orange { background: var(--orange); border-color: var(--orange); }
+  .btn.red { background: var(--bad); border-color: var(--bad); }
+  .btn:disabled { opacity: .4; cursor: default; }
+  select { padding: 7px 10px; border-radius: 6px; border: 1px solid var(--border); font-size: 13px; }
+  .caption { background: var(--navy); color: #e2e8f0; border-radius: 10px; padding: 14px 16px; font-size: 14px; line-height: 1.55; min-height: 74px; }
+  .caption code, .log code, td code, .note code { background: rgba(148,163,184,.25); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+  .stepcount { color: var(--muted); font-size: 12px; margin-left: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; }
+  tr.hit td { background: #f0fdf4; }
+  tr.miss td { color: #94a3b8; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 11px; background: var(--bg); }
+  .acme { background: #ffedd5; } .beta { background: #dbeafe; }
+  .log { font-size: 13px; line-height: 1.7; }
+  .log div { padding: 3px 0; border-bottom: 1px dashed var(--border); }
+  .ok { color: var(--ok); font-weight: 600; } .err { color: var(--bad); font-weight: 600; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+  .box { border: 2px solid var(--border); border-radius: 10px; padding: 12px; background: #fff; font-size: 13px; }
+  .box h4 { margin: 0 0 6px; font-size: 13px; }
+  .big { font-size: 28px; font-weight: 700; }
+  .note { color: var(--muted); font-size: 12px; margin-top: 8px; line-height: 1.5; }
+  .done-row { color: var(--ok); } .todo-row { color: var(--muted); }
+  ul.status { list-style: none; padding: 0; margin: 0; font-size: 14px; }
+  ul.status li { padding: 7px 0; border-bottom: 1px solid var(--border); display: flex; gap: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>SiteManager - system kaise kaam karta hai</h1>
+  <p>Multi-tenant Construction Site &amp; Contractor Management Platform. Har tab ek concept hai: Next dabao ya buttons try karo.</p>
+</header>
+<nav id="tabs"></nav>
+<main id="view"></main>
+
+<script>
+// ---------- tiny helpers ----------
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) el.append(kid instanceof Node ? kid : document.createTextNode(kid ?? ''));
+  return el;
+}
+// Turns `text` into HTML where `code` becomes <code>. Only our own static strings go through here.
+function rich(html) { const t = document.createElement('template'); t.innerHTML = html; return t.content; }
+
+// ---------- generic "token travels through nodes" engine ----------
+function flowScene({ nodes, cols, scenarios, intro }) {
+  const root = h('div');
+  let scenarioKey = Object.keys(scenarios)[0];
+  let index = 0;
+  let timer = null;
+
+  const stage = h('div', { class: 'stage', style: `grid-template-columns: repeat(${cols}, 1fr)` });
+  const els = {};
+  for (const n of nodes) {
+    const el = h('div', { class: 'node' + (n.planned ? ' planned' : ''), style: n.col ? `grid-column:${n.col}` : '' },
+      h('b', {}, n.label), h('small', {}, n.sub || ''));
+    if (n.tag) el.append(h('span', { class: 'tag' + (n.planned ? ' plan' : '') }, n.tag));
+    els[n.id] = el;
+    stage.append(el);
+  }
+  const token = h('div', { class: 'token' }, '');
+  stage.append(token);
+  const caption = h('div', { class: 'caption' });
+  const count = h('span', { class: 'stepcount' });
+  const prev = h('button', { class: 'btn ghost', onclick: () => go(index - 1) }, '< Back');
+  const next = h('button', { class: 'btn', onclick: () => go(index + 1) }, 'Next >');
+  const play = h('button', { class: 'btn orange', onclick: () => autoplay() }, 'Play');
+  const select = h('select', { onchange: (e) => { scenarioKey = e.target.value; go(0); } },
+    Object.entries(scenarios).map(([k, s]) => h('option', { value: k }, s.name)));
+  const controls = h('div', { class: 'controls' }, Object.keys(scenarios).length > 1 ? select : '', prev, next, play, count);
+
+  function steps() { return scenarios[scenarioKey].steps; }
+  // go() = user clicked (stops autoplay). show() = just draw a step (autoplay uses this).
+  function go(i) { clearInterval(timer); show(i); }
+  function show(i) {
+    index = Math.max(0, Math.min(steps().length - 1, i));
+    const step = steps()[index];
+    for (const n of nodes) els[n.id].className = 'node' + (n.planned ? ' planned' : '');
+    // nodes already passed turn green, the failing node turns red
+    steps().slice(0, index).forEach((s) => { if (s.status !== 'bad') els[s.at].classList.add('passed'); });
+    els[step.at].classList.remove('passed');
+    els[step.at].classList.add(step.status === 'bad' ? 'bad' : 'active');
+    token.className = 'token' + (step.status === 'bad' ? ' bad' : step.status === 'done' ? ' done' : '');
+    token.textContent = step.payload || '';
+    const target = els[step.at];
+    token.style.left = target.offsetLeft + target.offsetWidth / 2 + 'px';
+    token.style.top = target.offsetTop + target.offsetHeight + 10 + 'px';
+    caption.replaceChildren(rich(step.text));
+    count.textContent = `Step ${index + 1} / ${steps().length}`;
+    prev.disabled = index === 0;
+    next.disabled = index === steps().length - 1;
+  }
+  function autoplay() {
+    go(0);
+    timer = setInterval(() => {
+      if (index >= steps().length - 1) return clearInterval(timer);
+      show(index + 1);
+    }, 2600);
+  }
+  root.append(intro ? h('p', { class: 'lead' }, rich(intro)) : '', controls, h('div', { class: 'card' }, stage), caption);
+  setTimeout(() => go(0), 0);
+  return root;
+}
+
+// ---------- SCENE 1: big picture ----------
+function sceneBig() {
+  return flowScene({
+    cols: 4,
+    intro: 'Pura system 4 hisson mein hai. <b>Next.js sirf UI deta hai</b>. Saara business logic aur security <b>Express API</b> mein hai. Data MongoDB mein.',
+    nodes: [
+      { id: 'browser', label: 'Browser', sub: 'React + TanStack Query + Zustand', tag: 'built' },
+      { id: 'next', label: 'Next.js :3000', sub: 'sirf pages + proxy.ts', tag: 'built' },
+      { id: 'api', label: 'Express API :4000', sub: 'JWT, roles, orgId, Zod', tag: 'built' },
+      { id: 'mongo', label: 'MongoDB (rs0)', sub: 'replica set = transactions', tag: 'built' },
+      { id: 'socket', label: 'Socket.IO', sub: 'live updates, org-wise rooms', tag: 'later', planned: true, col: 3 },
+    ],
+    scenarios: {
+      main: {
+        name: 'Ek page open karna',
+        steps: [
+          { at: 'browser', payload: 'GET /projects', text: 'Tum <code>localhost:3000/projects</code> kholte ho. Browser Next.js se page maangta hai.' },
+          { at: 'next', payload: 'cookie "token"?', text: '<code>proxy.ts</code> (Next 16 mein middleware ka naya naam) sirf dekhta hai ki <b>cookie hai ya nahi</b>. Nahi hai to <code>/login</code> par bhej deta hai. Ye sirf convenience hai, <b>asli security nahi</b>.' },
+          { at: 'browser', payload: 'GET /api/projects + Bearer JWT', text: 'Page browser mein chalta hai (client component). <b>TanStack Query</b> axios se API call karta hai. Axios interceptor cookie se token padh ke <code>Authorization: Bearer &lt;JWT&gt;</code> header lagata hai.' },
+          { at: 'api', payload: 'verify JWT -> role -> orgId', text: 'Express <b>asli</b> security karta hai: JWT verify, user abhi active hai ya nahi, role check, aur <b>orgId token se</b> nikal ke har query mein lagana. Detail "Request ka safar" tab mein.' },
+          { at: 'mongo', payload: 'find({ orgId: ACME })', text: 'MongoDB se <b>sirf us org ka data</b> aata hai. Important action (create/update) par <code>AuditLog</code> bhi likha jaata hai.' },
+          { at: 'browser', payload: '200 { items: [...] }', text: 'JSON wapas aata hai. TanStack Query ise <b>cache</b> karta hai aur UI dikhata hai. Token aur logged-in user ki chhoti state <b>Zustand</b> mein hai.', status: 'done' },
+          { at: 'socket', payload: 'project:updated -> room org:ACME', text: '<b>Aage ke step mein:</b> koi change kare to Socket.IO sirf <b>us org ke room</b> mein live event bhejega, taaki doosre users ka page bina refresh ke update ho.', status: 'done' },
+        ],
+      },
+    },
+  });
+}
+
+// ---------- SCENE 2: request pipeline ----------
+function scenePipeline() {
+  const nodes = [
+    { id: 'req', label: 'Request', sub: 'PATCH /projects/:id', tag: 'built' },
+    { id: 'auth', label: 'authenticate', sub: 'JWT + DB user', tag: 'built' },
+    { id: 'role', label: 'requireRole', sub: 'permission check', tag: 'built' },
+    { id: 'zod', label: 'Zod schema', sub: 'validate body', tag: 'built' },
+    { id: 'svc', label: 'Service + tenant helper', sub: 'orgId filter', tag: 'built' },
+    { id: 'mongo', label: 'MongoDB', sub: 'save', tag: 'built' },
+    { id: 'audit', label: 'AuditLog', sub: 'who did what', tag: 'built' },
+    { id: 'res', label: 'Response', sub: 'JSON', tag: 'built' },
+  ];
+  const fail = (at, code, status, why) => ({ at, status: 'bad', payload: `${status} ${code}`, text: why });
+  const resErr = (code, status) => ({ at: 'res', status: 'bad', payload: `${status} ${code}`, text: `Har error ek hi format mein jaata hai: <code>{ "error": { "code": "${code}", "message": "..." } }</code>. Ye sirf <code>errorHandler.ts</code> mein banta hai.` });
+  const head = [
+    { at: 'req', payload: 'Bearer JWT + body', text: 'Request aati hai. Router mein pehle <code>authenticate</code> lagta hai, phir <code>requireRole(...)</code>, phir controller.' },
+  ];
+  return flowScene({
+    cols: 4,
+    intro: 'Har protected request in darwazon se guzarti hai. <b>Scenario badal ke dekho</b> ki har jagah fail hone par kya code aata hai.',
+    nodes,
+    scenarios: {
+      ok: {
+        name: 'Sab theek (200)',
+        steps: [
+          ...head,
+          { at: 'auth', payload: 'req.auth = {userId, orgId, role}', text: 'JWT verify hota hai (secret, sirf HS256, expiry). Phir DB se user: <b>isActive?</b> aur <b>role abhi ka</b>. <code>orgId</code> token se aata hai. Result <code>req.auth</code> mein rakha jaata hai.' },
+          { at: 'role', payload: 'ORG_ADMIN allowed', text: '<code>requireRole("ORG_ADMIN","PROJECT_MANAGER")</code>: role list mein hai, aage jao. UI mein button chhupana security nahi hai; <b>ye check security hai</b>.' },
+          { at: 'zod', payload: 'unknown fields dropped', text: 'Zod body validate karta hai. <b>Unknown keys hata deta hai</b>, isliye body mein bheja gaya <code>orgId</code> kabhi service tak nahi pahunchta.' },
+          { at: 'svc', payload: '{ _id, orgId: auth.orgId }', text: 'Service project dhoondhti hai filter <code>{ _id, orgId: auth.orgId }</code> se. Contractor ho to <code>members</code> bhi. <b>orgId hamesha token se</b>, helper (<code>tenant.ts</code>) lagata hai.' },
+          { at: 'mongo', payload: 'save()', text: 'Project update hota hai.' },
+          { at: 'audit', payload: 'PROJECT_UPDATED', text: '<code>AuditLog</code> mein entry: actor, action, resource type, resource id, orgId, time. Ye entries kabhi edit/delete nahi hoti (API mein route hi nahi).' },
+          { at: 'res', status: 'done', payload: '200 { project }', text: 'Updated project wapas. Client cache update ho jaata hai.' },
+        ],
+      },
+      noToken: {
+        name: 'Token nahi / galat (401)',
+        steps: [
+          { at: 'req', payload: 'koi Authorization header nahi', text: 'Request bina token ke ya kharab/expire token ke saath aati hai.' },
+          fail('auth', 'UNAUTHORIZED', 401, 'Yahin ruk jaata hai. Nahi chalega: token missing, galat secret, expire, ya user <b>deactivate</b> ho gaya. Client ka axios interceptor 401 par token hata ke <code>/login</code> bhej deta hai.'),
+          resErr('UNAUTHORIZED', 401),
+        ],
+      },
+      forbidden: {
+        name: 'Role ko permission nahi (403)',
+        steps: [
+          ...head,
+          { at: 'auth', payload: 'role = SITE_ENGINEER', text: 'Token sahi hai, user active hai. Role <b>SITE_ENGINEER</b>.' },
+          fail('role', 'FORBIDDEN', 403, 'Project edit sirf ORG_ADMIN / PROJECT_MANAGER kar sakte hain. Engineer ko <b>403</b>. Controller tak pahunchta hi nahi.'),
+          resErr('FORBIDDEN', 403),
+        ],
+      },
+      invalid: {
+        name: 'Galat data (400)',
+        steps: [
+          ...head,
+          { at: 'auth', payload: 'ok', text: 'Authenticate theek.' },
+          { at: 'role', payload: 'ok', text: 'Role theek.' },
+          fail('zod', 'VALIDATION_ERROR', 400, 'Body mein <code>endDate</code> <code>startDate</code> se pehle hai (ya name khaali hai). Zod error deta hai. Database tak kuch nahi jaata.'),
+          resErr('VALIDATION_ERROR', 400),
+        ],
+      },
+      otherOrg: {
+        name: 'Doosri org ka ID (404)',
+        steps: [
+          { at: 'req', payload: 'Bela (Beta) -> /projects/<Acme ka id>', text: 'Bela Beta org ka admin hai, par URL mein <b>Acme ke project ka id</b> daal deta hai.' },
+          { at: 'auth', payload: 'orgId = BETA (from JWT)', text: 'Token mein orgId = BETA. Bela ka role ORG_ADMIN, to role check pass ho jaayega.' },
+          { at: 'role', payload: 'ok', text: 'Role allowed.' },
+          { at: 'zod', payload: 'ok', text: 'Body theek.' },
+          fail('svc', 'NOT_FOUND', 404, 'Filter hai <code>{ _id: AcmeProjectId, orgId: BETA }</code>. Mongo mein aisa koi document nahi. Service <b>404</b> deti hai, <b>403 nahi</b>. Isse attacker ko pata hi nahi chalta ki ye id exist karti hai ya nahi.'),
+          resErr('NOT_FOUND', 404),
+        ],
+      },
+    },
+  });
+}
+
+// ---------- SCENE 3: tenant explorer ----------
+function sceneTenant() {
+  const projects = [
+    { id: 'P1', name: 'Tower One', org: 'Acme', members: ['Chandan'] },
+    { id: 'P2', name: 'Mall Site', org: 'Acme', members: [] },
+    { id: 'P3', name: 'Bridge Repair', org: 'Beta', members: [] },
+    { id: 'P4', name: 'Metro Depot', org: 'Beta', members: [] },
+  ];
+  const users = {
+    asha: { label: 'Asha (ORG_ADMIN, Acme)', org: 'Acme', role: 'ORG_ADMIN', filter: "{ orgId: 'Acme' }" },
+    bela: { label: 'Bela (ORG_ADMIN, Beta)', org: 'Beta', role: 'ORG_ADMIN', filter: "{ orgId: 'Beta' }" },
+    chandan: { label: 'Chandan (CONTRACTOR, Acme)', org: 'Acme', role: 'CONTRACTOR', filter: "{ orgId: 'Acme', members: 'Chandan' }" },
+    super: { label: 'Super Admin (no org)', org: null, role: 'SUPER_ADMIN', filter: '{ }  (no org filter)' },
+  };
+  let who = 'asha';
+  let picked = null;
+  const root = h('div');
+  const tbody = h('tbody');
+  const info = h('div', { class: 'caption' });
+  const sel = h('select', { onchange: (e) => { who = e.target.value; picked = null; render(); } },
+    Object.entries(users).map(([k, u]) => h('option', { value: k }, u.label)));
+
+  function visible(u, p) {
+    if (u.role === 'SUPER_ADMIN') return true;
+    if (p.org !== u.org) return false;
+    if (u.role === 'CONTRACTOR') return p.members.includes('Chandan');
+    return true;
+  }
+  function render() {
+    const u = users[who];
+    tbody.replaceChildren(...projects.map((p) => h('tr', { class: visible(u, p) ? 'hit' : 'miss', style: 'cursor:pointer', onclick: () => { picked = p; render(); } },
+      h('td', {}, h('code', {}, p.id)), h('td', {}, p.name), h('td', {}, h('span', { class: 'pill ' + p.org.toLowerCase() }, p.org)),
+      h('td', {}, p.members.join(', ') || '-'), h('td', {}, visible(u, p) ? 'returned' : 'hidden'))));
+    const list = projects.filter((p) => visible(u, p)).map((p) => p.name).join(', ') || 'nothing';
+    let html = `<b>GET /api/projects</b> chala: Mongo filter <code>${u.filter}</code> -> <b>${list}</b>.`;
+    if (picked) {
+      const ok = visible(u, picked);
+      html += `<br><br>Ab <b>GET /api/projects/${picked.id}</b> (${picked.name}, ${picked.org}) ko ${u.label.split(' (')[0]} ne maanga: ` +
+        (ok ? '<b style="color:#4ade80">200 OK</b>' : '<b style="color:#f87171">404 NOT_FOUND</b> (403 nahi, taaki id guess na ho sake)') + '.';
+    } else html += '<br><br>Kisi bhi row par click karo: us id ko seedha kholne ki koshish hogi.';
+    info.replaceChildren(rich(html));
+  }
+  root.append(
+    h('p', { class: 'lead' }, 'Har document par <code>orgId</code> hai. User badlo aur dekho ki same API se kaun si rows milti hain. <b>Contractor</b> ko sirf wahi project milte hain jisme wo assigned hai.'),
+    h('div', { class: 'controls' }, 'User:', sel),
+    h('div', { class: 'card' }, h('table', {}, h('thead', {}, h('tr', {}, ...['id', 'project', 'orgId', 'members', 'is user ko'].map((t) => h('th', {}, t)))), tbody)),
+    info);
+  render();
+  return root;
+}
+
+// ---------- SCENE 4: optimistic concurrency ----------
+function sceneVersion() {
+  const db = { status: 'TODO', version: 3 };
+  const copy = { A: { status: 'TODO', version: 3 }, B: { status: 'TODO', version: 3 } };
+  const root = h('div');
+  const dbBox = h('div', { class: 'box' });
+  const boxes = { A: h('div', { class: 'box' }), B: h('div', { class: 'box' }) };
+  const log = h('div', { class: 'card log' });
+
+  function say(html, cls) { log.prepend(h('div', {}, rich((cls ? `<span class="${cls}">` : '<span>') + html + '</span>'))); }
+  function update(who, status) {
+    const expected = copy[who].version;
+    say(`<b>${who}</b> bheja: <code>updateOne({ _id, version: ${expected} }, { $set: { status: '${status}' }, $inc: { version: 1 } })</code>`);
+    if (db.version === expected) {
+      db.status = status; db.version += 1;
+      copy[who] = { ...db };
+      say(`matched 1 -> save hua, ab version ${db.version}. <b>200 OK</b>`, 'ok');
+    } else {
+      say(`matched 0 (DB mein version ${db.version}, ${who} ke paas purana ${expected}) -> <b>409 CONFLICT</b>. ${who} ko bola jaata hai: "kisi aur ne badal diya, refresh karo".`, 'err');
+    }
+    draw();
+  }
+  function refresh(who) { copy[who] = { ...db }; say(`<b>${who}</b> ne refresh kiya -> ab version ${db.version} dekh raha hai.`); draw(); }
+  function reset() { Object.assign(db, { status: 'TODO', version: 3 }); copy.A = { ...db }; copy.B = { ...db }; log.replaceChildren(); draw(); }
+  function drawUser(who) {
+    boxes[who].replaceChildren(
+      h('h4', {}, `Browser ${who} (apna copy)`),
+      rich(`<div>status: <b>${copy[who].status}</b></div><div>version: <b>${copy[who].version}</b></div>`),
+      h('div', { class: 'controls', style: 'margin-top:8px' },
+        h('button', { class: 'btn orange', onclick: () => update(who, who === 'A' ? 'IN_PROGRESS' : 'BLOCKED') }, who === 'A' ? 'Move to IN_PROGRESS' : 'Move to BLOCKED'),
+        h('button', { class: 'btn ghost', onclick: () => refresh(who) }, 'Refresh')));
+  }
+  function draw() {
+    dbBox.replaceChildren(h('h4', {}, 'MongoDB mein Task'), rich(`<div>status: <b>${db.status}</b></div><div class="big">version ${db.version}</div>`));
+    drawUser('A'); drawUser('B');
+  }
+  root.append(
+    h('p', { class: 'lead' }, 'Do log ek hi task kholte hain (dono ko <b>version 3</b> dikha). <b>A</b> pehle save karta hai, phir <b>B</b> purane version se save karne ki koshish karta hai. Try karo: A dabao, phir B dabao.'),
+    h('div', { class: 'controls' }, h('button', { class: 'btn ghost', onclick: reset }, 'Reset')),
+    h('div', { class: 'grid2' }, boxes.A, boxes.B),
+    h('div', { style: 'margin:16px 0' }, dbBox),
+    log,
+    h('p', { class: 'note' }, rich('Isko <b>optimistic concurrency</b> kehte hain: lock nahi lagate, bas update ke saath bolte hain "agar version abhi bhi X hai tab hi badlo". Ek hi atomic Mongo operation mein check aur update dono hote hain, isliye beech mein koi ghus nahi sakta.')));
+  draw();
+  return root;
+}
+
+// ---------- SCENE 5: atomic stock ----------
+function sceneStock() {
+  let mode = 'naive';
+  const root = h('div');
+  const log = h('div', { class: 'card log' });
+  const stockBox = h('div', { class: 'box' });
+  let running = false;
+
+  function setStock(n, note) {
+    stockBox.replaceChildren(h('h4', {}, 'Cement bags in stock (DB)'), rich(`<div class="big" style="color:${n < 0 ? '#dc2626' : 'inherit'}">${n}</div>`), h('div', { class: 'note' }, note || ''));
+  }
+  function run() {
+    if (running) return; running = true; log.replaceChildren(); setStock(10, 'Request A aur B dono 8 bags maang rahe hain, ek hi waqt par.');
+    const naive = [
+      ['A padhta hai: stock = 10', ''], ['B padhta hai: stock = 10 (A ne abhi likha nahi)', ''],
+      ['A check: 10 >= 8 haan', ''], ['B check: 10 >= 8 haan', ''],
+      ['A likhta hai: stock = 10 - 8 = 2', 'ok', () => setStock(2, 'A ka likha hua')],
+      ['B likhta hai: stock = 10 - 8 = 2 (purani value se hisaab!)', 'err', () => setStock(2, 'Dono ko 8 mil gaye = 16 bags diye, par stock mein sirf 10 the. GALAT.')],
+    ];
+    const atomic = [
+      ['A bheja: <code>updateOne({ _id, stock: { $gte: 8 } }, { $inc: { stock: -8 } })</code>', ''],
+      ['B bheja: wahi query, <b>ek hi waqt par</b>', ''],
+      ['Mongo ek-ek karke chalata hai (ek document par operation atomic hota hai). A pehle: stock 10 >= 8, matched 1, stock = 2', 'ok', () => setStock(2, 'A ko 8 bags mile.')],
+      ['B: ab stock 2 hai, condition <code>2 >= 8</code> jhooti, matched 0 -> <b>409 INSUFFICIENT_STOCK</b>', 'err', () => setStock(2, 'B ko mana kar diya. Stock kabhi negative nahi hua. SAHI.')],
+    ];
+    const seq = mode === 'naive' ? naive : atomic;
+    seq.forEach(([text, cls, fx], i) => setTimeout(() => {
+      log.append(h('div', {}, rich(cls ? `<span class="${cls}">${text}</span>` : text)));
+      if (fx) fx();
+      if (i === seq.length - 1) running = false;
+    }, 900 * (i + 1)));
+  }
+  const pick = h('select', { onchange: (e) => { mode = e.target.value; log.replaceChildren(); setStock(10, 'Run dabao.'); } },
+    h('option', { value: 'naive' }, 'Galat tareeka: padho, check karo, likho'),
+    h('option', { value: 'atomic' }, 'Sahi tareeka: ek atomic update (condition + $inc)'));
+  root.append(
+    h('p', { class: 'lead' }, 'Godown mein 10 bags hain. Do engineers ek saath 8-8 bags maangte hain. Dono tareeke chala ke dekho.'),
+    h('div', { class: 'controls' }, pick, h('button', { class: 'btn orange', onclick: run }, 'Run both requests')),
+    stockBox, log,
+    h('p', { class: 'note' }, rich('Yaad rakhne wali line: <b>"check aur update ek hi query mein"</b>. Jab check (<code>$gte</code>) aur change (<code>$inc</code>) alag-alag steps mein hote hain, beech mein doosri request ghus sakti hai (race condition).')));
+  setStock(10, 'Run dabao.');
+  return root;
+}
+
+// ---------- SCENE 6: approvals ----------
+function sceneApproval() {
+  const state = { status: 'PENDING', history: [] };
+  const root = h('div');
+  const card = h('div', { class: 'card' });
+  const msg = h('div', { class: 'caption' });
+  const hist = h('div', { class: 'card' });
+
+  function say(html) { msg.replaceChildren(rich(html)); }
+  function decide(who, role, decision) {
+    if (who === 'Sana') return say('<b style="color:#f87171">403/400 CANNOT_APPROVE_OWN</b>: requester khud apni request approve nahi kar sakta (Sana ne hi maangi thi). Ye check server par hai.');
+    if (state.status !== 'PENDING') return say('<b style="color:#f87171">409 ALREADY_DECIDED</b>: is request par faisla ho chuka hai.');
+    state.status = decision;
+    state.history.push({ reviewer: `${who} (${role})`, decision, comment: decision === 'APPROVED' ? 'Budget ke andar hai' : 'Quantity zyada hai', at: new Date().toLocaleTimeString() });
+    say(`<b style="color:#4ade80">200 OK</b>: ${who} ne <b>${decision}</b> kiya. History mein reviewer, comment aur time save hua. Saath mein <code>AuditLog</code> entry.`);
+    draw();
+  }
+  function reset() { state.status = 'PENDING'; state.history = []; say('Naya request. Status PENDING.'); draw(); }
+  function draw() {
+    card.replaceChildren(
+      h('h4', { style: 'margin:0 0 6px' }, 'Request: 50 bags cement (requester: Sana, SITE_ENGINEER)'),
+      rich(`Status: <b>${state.status}</b>`),
+      h('div', { class: 'controls', style: 'margin-top:10px' },
+        h('button', { class: 'btn red', onclick: () => decide('Sana', 'SITE_ENGINEER', 'APPROVED') }, 'Sana khud approve kare'),
+        h('button', { class: 'btn orange', onclick: () => decide('Pavan', 'PROJECT_MANAGER', 'APPROVED') }, 'Pavan approve kare'),
+        h('button', { class: 'btn', onclick: () => decide('Asha', 'ORG_ADMIN', 'REJECTED') }, 'Asha reject kare'),
+        h('button', { class: 'btn ghost', onclick: reset }, 'Reset')));
+    hist.replaceChildren(h('h4', { style: 'margin:0 0 6px' }, 'Decision history (kabhi delete nahi hoti)'),
+      state.history.length ? h('table', {}, h('thead', {}, h('tr', {}, ...['reviewer', 'decision', 'comment', 'time'].map((t) => h('th', {}, t)))),
+        h('tbody', {}, state.history.map((r) => h('tr', {}, h('td', {}, r.reviewer), h('td', {}, r.decision), h('td', {}, r.comment), h('td', {}, r.at))))) : h('div', { class: 'note' }, 'Abhi koi decision nahi.'));
+  }
+  root.append(h('p', { class: 'lead' }, 'Approval ke do rules: <b>requester apni request approve nahi kar sakta</b>, aur <b>har faisla</b> (kisne, kya comment, kab) history mein jaata hai. Buttons try karo.'), card, msg, hist);
+  say('Status PENDING. Koi bhi button dabao.');
+  draw();
+  return root;
+}
+
+// ---------- SCENE 7: dependencies ----------
+function sceneDeps() {
+  const tasks = { Plumbing: 'TODO', Wiring: 'DONE' };
+  const root = h('div');
+  const card = h('div', { class: 'card' });
+  const msg = h('div', { class: 'caption' });
+  let painting = 'TODO';
+  function say(html) { msg.replaceChildren(rich(html)); }
+  function tryDone() {
+    const blocking = Object.entries(tasks).filter(([, s]) => s !== 'DONE').map(([n]) => n);
+    if (blocking.length) return say(`<b style="color:#f87171">409/400 DEPENDENCIES_NOT_DONE</b>: Painting DONE nahi ho sakta. Ye abhi DONE nahi hain: <b>${blocking.join(', ')}</b>. Ye check <b>server par</b> hota hai, board par drag karne se bypass nahi hota.`);
+    painting = 'DONE'; say('<b style="color:#4ade80">200 OK</b>: saari dependencies DONE hain, Painting DONE ho gaya.'); draw();
+  }
+  function finish(name) { tasks[name] = 'DONE'; say(`${name} DONE ho gaya. Ab Painting dobara try karo.`); draw(); }
+  function reset() { tasks.Plumbing = 'TODO'; tasks.Wiring = 'DONE'; painting = 'TODO'; say('Reset.'); draw(); }
+  function chip(n, s) { return h('span', { class: 'pill', style: `margin-right:8px;background:${s === 'DONE' ? '#dcfce7' : '#fef3c7'}` }, `${n}: ${s}`); }
+  function draw() {
+    card.replaceChildren(
+      rich('<b>Painting</b> ye dono khatam hone par hi DONE ho sakta hai: <b>Plumbing</b> aur <b>Wiring</b>'),
+      h('div', { style: 'margin:12px 0' }, chip('Plumbing', tasks.Plumbing), chip('Wiring', tasks.Wiring), chip('Painting', painting)),
+      h('div', { class: 'controls' },
+        h('button', { class: 'btn orange', onclick: tryDone }, 'Painting ko DONE karo'),
+        h('button', { class: 'btn', onclick: () => finish('Plumbing') }, 'Plumbing DONE karo'),
+        h('button', { class: 'btn ghost', onclick: reset }, 'Reset')));
+  }
+  root.append(h('p', { class: 'lead' }, 'Task ek doosre par depend kar sakte hain. Server ye bhi rokega: <b>khud par dependency</b>, <b>doosre project/org ka task</b>, aur <b>circular</b> (A -> B -> A).'), card, msg);
+  say('Painting DONE karke dekho.');
+  draw();
+  return root;
+}
+
+// ---------- SCENE 8: status ----------
+function sceneStatus() {
+  const rows = [
+    ['done', 'Monorepo: server + client, env config, error format, logger, CORS, health, Socket.IO attach'],
+    ['done', 'Auth: login, JWT, roles, orgId sirf token se, tenant helper, 404 for other orgs'],
+    ['done', 'Organizations (transaction), Users, Audit log (read-only) - backend'],
+    ['done', 'Projects: CRUD, members, contractor sirf assigned dekhe'],
+    ['done', 'Client: login, role-based sidebar, dashboard stats, projects pages, shadcn theme'],
+    ['todo', 'Tasks: version + 409, dependencies, DONE rule, circular check, kanban board (dnd-kit)'],
+    ['todo', 'Inventory: atomic allocation, stock kabhi negative nahi'],
+    ['todo', 'Approvals: self-approve block, decision history'],
+    ['todo', 'Contractors aur Documents modules (requirement mein detail kam hai, scope tay karna hai)'],
+    ['todo', 'UI pages: Users, Organizations, Audit logs, Inventory, Approvals, Contractors, Documents'],
+    ['todo', 'Socket.IO: JWT auth + org rooms + live updates'],
+    ['todo', 'Recharts dashboard (asli charts), richer seed data'],
+    ['todo', 'docker compose up --build ka poora end-to-end test (Windows)'],
+    ['todo', 'README: setup steps + architecture + interview notes'],
+  ];
+  return h('div', {},
+    h('p', { class: 'lead' }, 'Requirement ke hisaab se kya ho gaya aur kya baaki hai.'),
+    h('div', { class: 'card' }, h('ul', { class: 'status' }, rows.map(([k, t]) => h('li', { class: k === 'done' ? 'done-row' : 'todo-row' }, k === 'done' ? 'DONE' : 'TODO', ' - ', t)))));
+}
+
+// ---------- tabs ----------
+const scenes = [
+  ['1. Badi tasveer', 'Pura system: browser, Next, Express, Mongo', sceneBig],
+  ['2. Request ka safar', 'Har request ke darwaze: auth, role, Zod, orgId, audit', scenePipeline],
+  ['3. Multi-tenancy', 'Kaun kiska data dekhta hai', sceneTenant],
+  ['4. Task version (409)', 'Do log ek saath edit karein to?', sceneVersion],
+  ['5. Inventory (atomic)', 'Stock negative kyun nahi hota', sceneStock],
+  ['6. Approvals', 'Self-approve block + history', sceneApproval],
+  ['7. Dependencies', 'DONE tab jab dependencies DONE', sceneDeps],
+  ['8. Kya baaki hai', 'Progress checklist', sceneStatus],
+];
+const tabs = document.getElementById('tabs');
+const view = document.getElementById('view');
+function open(i) {
+  [...tabs.children].forEach((b, j) => b.classList.toggle('active', i === j));
+  view.replaceChildren(h('h2', {}, scenes[i][0].replace(/^\d+\.\s*/, '')), h('p', { class: 'lead' }, scenes[i][1]), scenes[i][2]());
+}
+scenes.forEach(([name], i) => tabs.append(h('button', { onclick: () => open(i) }, name)));
+open(0);
+</script>
+</body>
+</html>

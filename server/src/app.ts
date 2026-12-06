@@ -5,7 +5,12 @@ import { requestLogger } from './middleware/requestLogger';
 import { authRouter } from './modules/auth/auth.routes';
 import { auditRouter } from './modules/audit/audit.routes';
 import { organizationRouter } from './modules/organization/organization.routes';
+import { approvalRouter } from './modules/approval/approval.routes';
+import { contractorRouter } from './modules/contractor/contractor.routes';
+import { documentRouter } from './modules/document/document.routes';
+import { inventoryRouter } from './modules/inventory/inventory.routes';
 import { projectRouter } from './modules/project/project.routes';
+import { taskRouter } from './modules/task/task.routes';
 import { userRouter } from './modules/user/user.routes';
 import { healthRouter } from './routes/health.routes';
 
@@ -27,6 +32,11 @@ export function createApp({ clientOrigin }: AppOptions) {
   app.use('/api/organizations', organizationRouter);
   app.use('/api/users', userRouter);
   app.use('/api/projects', projectRouter);
+  app.use('/api/tasks', taskRouter);
+  app.use('/api/inventory', inventoryRouter);
+  app.use('/api/approvals', approvalRouter);
+  app.use('/api/contractors', contractorRouter);
+  app.use('/api/documents', documentRouter);
   app.use('/api/audit-logs', auditRouter);
 
   // These two must stay last.

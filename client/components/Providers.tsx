@@ -2,6 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
+import { Toaster } from '@/components/ui/sonner';
 import { useAuthStore } from '@/stores/auth.store';
 
 export function Providers({ children }: { children: ReactNode }) {
@@ -14,5 +15,10 @@ export function Providers({ children }: { children: ReactNode }) {
 
   useEffect(() => hydrate(), [hydrate]);
 
-  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={queryClient}>
+      {children}
+      <Toaster richColors position="top-right" />
+    </QueryClientProvider>
+  );
 }

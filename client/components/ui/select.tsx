@@ -62,7 +62,7 @@ function SelectContent({
   sideOffset = 4,
   align = "center",
   alignOffset = 0,
-  alignItemWithTrigger = true,
+  alignItemWithTrigger = false, // list opens below the box, like a normal dropdown
   ...props
 }: SelectPrimitive.Popup.Props &
   Pick<
