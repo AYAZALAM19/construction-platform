@@ -1,7 +1,7 @@
 import { api } from './api';
 import type { Role } from '@/stores/auth.store';
 
-export type ApprovalType = 'MATERIAL' | 'EXPENSE' | 'CHANGE_ORDER' | 'OTHER';
+export type ApprovalType = 'MATERIAL' | 'EXPENSE' | 'CHANGE_ORDER' | 'INVOICE' | 'MILESTONE' | 'OTHER';
 export type ApprovalStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 export type Decision = 'APPROVED' | 'REJECTED';
 

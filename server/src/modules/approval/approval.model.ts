@@ -1,7 +1,8 @@
 import { Schema, model } from 'mongoose';
 import { cleanJson } from '../../lib/toJSON';
 
-export const APPROVAL_TYPES = ['MATERIAL', 'EXPENSE', 'CHANGE_ORDER', 'OTHER'] as const;
+// INVOICE = a contractor invoice, MILESTONE = sign-off of a finished milestone.
+export const APPROVAL_TYPES = ['MATERIAL', 'EXPENSE', 'CHANGE_ORDER', 'INVOICE', 'MILESTONE', 'OTHER'] as const;
 export const APPROVAL_STATUSES = ['PENDING', 'APPROVED', 'REJECTED'] as const;
 export const DECISIONS = ['APPROVED', 'REJECTED'] as const;
 

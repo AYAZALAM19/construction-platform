@@ -76,7 +76,7 @@ describe('tabs', () => {
 describe('labels and formatting', () => {
   it('has a label for every status, type and tab', () => {
     expect(STATUS_LABELS).toEqual({ PENDING: 'Pending', APPROVED: 'Approved', REJECTED: 'Rejected' });
-    expect(Object.keys(TYPE_LABELS)).toEqual(['MATERIAL', 'EXPENSE', 'CHANGE_ORDER', 'OTHER']);
+    expect(Object.keys(TYPE_LABELS)).toEqual(['MATERIAL', 'EXPENSE', 'CHANGE_ORDER', 'INVOICE', 'MILESTONE', 'OTHER']);
     expect(Object.keys(TAB_LABELS)).toEqual(['PENDING', 'APPROVED', 'REJECTED', 'ALL']);
   });
 

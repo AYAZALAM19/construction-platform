@@ -337,3 +337,27 @@ describe('POST /api/approvals/:id/decision', () => {
     expect(String((await Approval.findById(a.id))!.requestedBy)).toBe(ctx.engineer.id);
   });
 });
+
+describe('contractor invoices and milestone sign-off use the same approval flow', () => {
+  it.each(['INVOICE', 'MILESTONE'])('a %s request can be created, is PENDING and cannot be approved by its requester', async (type) => {
+    const ctx = await setup();
+    const created = await create(ctx, ctx.engineer, { type, title: `A ${type}`, amount: 1000 });
+    expect(created.status).toBe(201);
+    expect(created.body.approval).toMatchObject({ type, status: 'PENDING' });
+    expect((await decide(created.body.approval.id, ctx.engineer)).status).toBe(403); // cannot decide your own
+  });
+
+  it('a manager can approve an invoice, and it is kept in the history', async () => {
+    const ctx = await setup();
+    const created = await create(ctx, ctx.engineer, { type: 'INVOICE', title: 'Invoice 17', amount: 5000 });
+    const res = await decide(created.body.approval.id, ctx.pm, { decision: 'APPROVED', comment: 'Checked against the work done' });
+    expect(res.status).toBe(200);
+    expect(res.body.approval.status).toBe('APPROVED');
+    expect(res.body.approval.history[0].comment).toBe('Checked against the work done');
+  });
+
+  it('an unknown type is still rejected', async () => {
+    const ctx = await setup();
+    expect((await create(ctx, ctx.engineer, { type: 'LUNCH' })).status).toBe(400);
+  });
+});

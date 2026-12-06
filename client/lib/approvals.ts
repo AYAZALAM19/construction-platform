@@ -5,6 +5,8 @@ export const TYPE_LABELS: Record<ApprovalType, string> = {
   MATERIAL: 'Material',
   EXPENSE: 'Expense',
   CHANGE_ORDER: 'Change order',
+  INVOICE: 'Contractor invoice',
+  MILESTONE: 'Milestone sign-off',
   OTHER: 'Other',
 };
 
