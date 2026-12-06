@@ -10,3 +10,8 @@ export function canAccess(role: Role, pathname: string): boolean {
   const item = navItems.find(({ href }) => pathname === href || pathname.startsWith(`${href}/`));
   return item ? item.roles.includes(role) : true;
 }
+
+// Matches the API: only these roles can create or edit projects and manage their members.
+export function canManageProjects(role: Role) {
+  return role === 'ORG_ADMIN' || role === 'PROJECT_MANAGER';
+}
