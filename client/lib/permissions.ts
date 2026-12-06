@@ -15,3 +15,8 @@ export function canAccess(role: Role, pathname: string): boolean {
 export function canManageProjects(role: Role) {
   return role === 'ORG_ADMIN' || role === 'PROJECT_MANAGER';
 }
+
+// Budgets and expenses: the API only serves them to these two roles.
+export function canSeeMoney(role: Role) {
+  return role === 'ORG_ADMIN' || role === 'PROJECT_MANAGER';
+}

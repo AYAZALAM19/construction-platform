@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { TaskComments } from '@/components/board/TaskComments';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -36,12 +37,13 @@ const NO_ASSIGNEE = 'NONE'; // the Select needs a real value for "nobody"
 export function TaskFormDialog({ open, onOpenChange, task, members, allTasks, onSubmit }: TaskFormDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{task ? 'Edit task' : 'New task'}</DialogTitle>
         </DialogHeader>
         {/* The form is only mounted while the dialog is open, so its fields start fresh every time. */}
         <TaskForm task={task} members={members} allTasks={allTasks} onSubmit={onSubmit} onCancel={() => onOpenChange(false)} />
+        {task && <TaskComments taskId={task.id} />}
       </DialogContent>
     </Dialog>
   );

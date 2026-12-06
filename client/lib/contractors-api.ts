@@ -1,4 +1,5 @@
 import { api } from './api';
+import { cleanParams, type Page } from './paging';
 
 export interface Contractor {
   id: string;
@@ -52,4 +53,19 @@ export async function assignProject(id: string, projectId: string) {
 export async function unassignProject(id: string, projectId: string) {
   const { data } = await api.delete<{ contractor: Contractor }>(`/contractors/${id}/projects/${projectId}`);
   return data.contractor;
+}
+
+export interface ContractorListOptions {
+  search?: string;
+  trade?: string;
+  active?: boolean;
+  sort?: 'name' | 'trade' | 'createdAt';
+  order?: 'asc' | 'desc';
+  page: number;
+  limit: number;
+}
+
+export async function fetchContractorsPage(options: ContractorListOptions) {
+  const { data } = await api.get<Page<Contractor>>('/contractors', { params: cleanParams({ ...options }) });
+  return data;
 }

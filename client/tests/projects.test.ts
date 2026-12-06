@@ -3,6 +3,7 @@ import type { InternalAxiosRequestConfig } from 'axios';
 import { describe, expect, it } from 'vitest';
 import { api } from '@/lib/api';
 import { canManageProjects } from '@/lib/permissions';
+import { PROJECT_SORTS } from '@/lib/projects';
 import { addMember, createProject, fetchProject, fetchProjects, removeMember, updateProject } from '@/lib/projects-api';
 import { availableMembers, countByStatus, formatDate, STATUS_LABELS } from '@/lib/projects';
 
@@ -97,5 +98,14 @@ describe('countByStatus', () => {
   it('counts projects per status, including zeros', () => {
     const counts = countByStatus([{ status: 'ACTIVE' }, { status: 'ACTIVE' }, { status: 'COMPLETED' }]);
     expect(counts).toEqual({ PLANNING: 0, ACTIVE: 2, ON_HOLD: 0, COMPLETED: 1 });
+  });
+});
+
+describe('project list sorting', () => {
+  it('every choice maps to a field and direction the API allows', () => {
+    expect(PROJECT_SORTS.newest).toEqual({ sort: 'createdAt', order: 'desc' });
+    expect(PROJECT_SORTS.name).toEqual({ sort: 'name', order: 'asc' });
+    expect(PROJECT_SORTS.budget).toEqual({ sort: 'budget', order: 'desc' });
+    expect(PROJECT_SORTS.ending).toEqual({ sort: 'endDate', order: 'asc' });
   });
 });

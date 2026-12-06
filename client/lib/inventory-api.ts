@@ -1,4 +1,5 @@
 import { api } from './api';
+import { cleanParams, type Page } from './paging';
 
 export interface InventoryItem {
   id: string;
@@ -55,4 +56,18 @@ export async function allocateStock(input: { itemId: string; projectId: string; 
 export async function fetchAllocations(projectId?: string) {
   const { data } = await api.get<{ items: AllocationRow[] }>('/inventory/allocations', projectId ? { params: { projectId } } : undefined);
   return data.items;
+}
+
+export interface ItemListOptions {
+  search?: string;
+  lowStock?: boolean;
+  sort?: 'name' | 'quantity' | 'createdAt';
+  order?: 'asc' | 'desc';
+  page: number;
+  limit: number;
+}
+
+export async function fetchItemsPage(options: ItemListOptions) {
+  const { data } = await api.get<Page<InventoryItem>>('/inventory/items', { params: cleanParams({ ...options }) });
+  return data;
 }

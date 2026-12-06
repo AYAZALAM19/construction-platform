@@ -5,6 +5,7 @@ import { Plus, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/PageHeader';
+import { Pager } from '@/components/Pager';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -15,15 +16,18 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
-  assignProject, createContractor, fetchContractors, unassignProject, updateContractor, type Contractor,
+  assignProject, createContractor, fetchContractorsPage, unassignProject, updateContractor, type Contractor,
 } from '@/lib/contractors-api';
 import { TRADES, canManageContractors, linkableUsers, projectNames } from '@/lib/contractors';
 import { getErrorMessage } from '@/lib/errors';
 import { fetchProjects } from '@/lib/projects-api';
 import { fetchUsers } from '@/lib/users-api';
+import { useDebounced } from '@/lib/useDebounced';
 import { useAuthStore } from '@/stores/auth.store';
 
 const NO_USER = 'NONE'; // the Select needs a real value for "nobody linked"
+
+const PAGE_SIZE = 10;
 
 export default function ContractorsPage() {
   const user = useAuthStore((state) => state.user);
@@ -32,7 +36,16 @@ export default function ContractorsPage() {
   const [dialog, setDialog] = useState<string | 'new' | null>(null);
 
   // Query keys start with "contractors" so live socket events can refresh them.
-  const contractors = useQuery({ queryKey: ['contractors'], queryFn: fetchContractors });
+  // Search and paging are done by the server; the key holds every option, so each page is cached separately.
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const debouncedSearch = useDebounced(search.trim());
+  const list = useQuery({
+    queryKey: ['contractors', 'page', debouncedSearch, page],
+    queryFn: () => fetchContractorsPage({ search: debouncedSearch, sort: 'name', order: 'asc', page, limit: PAGE_SIZE }),
+    placeholderData: (previous) => previous,
+  });
+  const contractors = { ...list, data: list.data?.items };
   // Same key as the dashboard and projects pages, so the cached list is reused.
   const projects = useQuery({ queryKey: ['projects', 'ALL'], queryFn: () => fetchProjects() });
   // Only managers may list users (the API enforces it too), so other roles do not ask.
@@ -46,16 +59,21 @@ export default function ContractorsPage() {
       <PageHeader
         title="Contractors"
         description={user?.role === 'CONTRACTOR' ? 'Your company record.' : 'Contractor companies working on your sites.'}
-        actions={canManage && (
-          <Button onClick={() => setDialog('new')}>
-            <Plus /> New contractor
-          </Button>
-        )}
+        actions={
+          <>
+            <Input aria-label="Search contractors" className="w-56 bg-card" placeholder="Search name, trade or contact" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+            {canManage && (
+              <Button onClick={() => setDialog('new')}>
+                <Plus /> New contractor
+              </Button>
+            )}
+          </>
+        }
       />
 
       {contractors.isPending && <p className="text-muted-foreground">Loading…</p>}
       {contractors.isError && <p role="alert" className="text-destructive">{getErrorMessage(contractors.error)}</p>}
-      {contractors.data?.length === 0 && <p className="text-muted-foreground">No contractors yet.</p>}
+      {contractors.data?.length === 0 && <p className="text-muted-foreground">{debouncedSearch ? 'No contractor matches your search.' : 'No contractors yet.'}</p>}
 
       {!!contractors.data?.length && (
         <Card>
@@ -115,6 +133,7 @@ export default function ContractorsPage() {
           onClose={() => setDialog(null)}
         />
       )}
+      {list.data && <Pager page={page} total={list.data.total} limit={PAGE_SIZE} onPage={setPage} />}
     </>
   );
 }

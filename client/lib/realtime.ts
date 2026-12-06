@@ -2,13 +2,15 @@
 // Event names look like "task:updated"; the part before ":" is the resource.
 // These roots are the FIRST item of the TanStack query keys used by each page.
 const KEYS_BY_RESOURCE: Record<string, string[][]> = {
-  task: [['tasks']],
-  project: [['projects'], ['project']],
-  inventory: [['inventory']],
-  approval: [['approvals']],
-  contractor: [['contractors']],
+  task: [['tasks'], ['dashboard']],
+  project: [['projects'], ['project'], ['dashboard'], ['budget'], ['expenses']], // expenses and milestones announce themselves as project updates
+  inventory: [['inventory'], ['dashboard']],
+  approval: [['approvals'], ['dashboard']],
+  contractor: [['contractors'], ['dashboard']],
   document: [['documents']],
   user: [['users']],
+  comment: [['comments']],
+  notification: [['notifications']],
 };
 
 export const REALTIME_EVENTS = [
@@ -19,6 +21,8 @@ export const REALTIME_EVENTS = [
   'contractor:created', 'contractor:updated',
   'document:created', 'document:updated',
   'user:updated',
+  'comment:created',
+  'notification:created',
 ];
 
 // Pure on purpose, so it is easy to test. Unknown events return [] (nothing is refetched).

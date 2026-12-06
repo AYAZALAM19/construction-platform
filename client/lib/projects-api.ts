@@ -1,4 +1,5 @@
 import { api } from './api';
+import { cleanParams, type Page } from './paging';
 import type { ProjectStatus } from './projects';
 import type { Role } from '@/stores/auth.store';
 
@@ -17,6 +18,17 @@ interface ProjectBase {
   status: ProjectStatus;
   startDate?: string;
   endDate?: string;
+  budget?: number;
+  milestones?: Milestone[];
+}
+
+export interface Milestone {
+  id: string;
+  title: string;
+  phase?: string;
+  dueDate: string;
+  status: 'PENDING' | 'COMPLETED';
+  completedAt?: string;
 }
 
 // The list returns member ids only; the detail returns member objects.
@@ -34,6 +46,22 @@ export interface ProjectInput {
   status?: ProjectStatus;
   startDate?: string;
   endDate?: string;
+  budget?: number;
+}
+
+export interface ProjectListOptions {
+  search?: string;
+  status?: ProjectStatus;
+  sort?: 'name' | 'createdAt' | 'startDate' | 'endDate' | 'budget';
+  order?: 'asc' | 'desc';
+  page: number;
+  limit: number;
+}
+
+// One page of projects with search, filter and sort done by the server.
+export async function fetchProjectsPage(options: ProjectListOptions) {
+  const { data } = await api.get<Page<ProjectSummary>>('/projects', { params: cleanParams({ ...options }) });
+  return data;
 }
 
 export async function fetchProjects(status?: ProjectStatus) {

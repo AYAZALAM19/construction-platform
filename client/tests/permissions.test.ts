@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canAccess, navForRole } from '@/lib/permissions';
+import { canAccess, canSeeMoney, navForRole } from '@/lib/permissions';
 
 const labels = (role: Parameters<typeof navForRole>[0]) => navForRole(role).map((i) => i.label);
 
@@ -37,5 +37,17 @@ describe('canAccess', () => {
 
   it('does not confuse similar prefixes', () => {
     expect(canAccess('CONTRACTOR', '/projectsfoo')).toBe(true); // unknown path: not a protected page
+  });
+});
+
+describe('canSeeMoney (budgets and expenses)', () => {
+  it.each([
+    ['ORG_ADMIN', true],
+    ['PROJECT_MANAGER', true],
+    ['SITE_ENGINEER', false],
+    ['CONTRACTOR', false],
+    ['SUPER_ADMIN', false], // same as the API: money endpoints are for the people who run a project
+  ] as const)('%s -> %s', (role, expected) => {
+    expect(canSeeMoney(role)).toBe(expected);
   });
 });

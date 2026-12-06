@@ -5,11 +5,13 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { PageHeader } from '@/components/PageHeader';
+import { BudgetCard } from '@/components/project/BudgetCard';
+import { MilestonesCard } from '@/components/project/MilestonesCard';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { getErrorMessage } from '@/lib/errors';
-import { canManageProjects } from '@/lib/permissions';
+import { canManageProjects, canSeeMoney } from '@/lib/permissions';
 import { PROJECT_STATUSES, STATUS_LABELS, availableMembers, formatDate, type ProjectStatus } from '@/lib/projects';
 import { addMember, fetchProject, removeMember, updateProject } from '@/lib/projects-api';
 import { fetchUsers } from '@/lib/users-api';
@@ -23,6 +25,7 @@ export default function ProjectDetailPage() {
   const queryClient = useQueryClient();
   const [selectedUser, setSelectedUser] = useState('');
   const canManage = !!user && canManageProjects(user.role);
+  const showMoney = !!user && canSeeMoney(user.role);
 
   const project = useQuery({ queryKey: ['project', id], queryFn: () => fetchProject(id) });
   // Only managers may list users (the API enforces it too), so other roles do not ask.
@@ -120,6 +123,9 @@ export default function ProjectDetailPage() {
             )}
           </CardContent>
         </Card>
+
+        {showMoney && <BudgetCard projectId={p.id} />}
+        <MilestonesCard projectId={p.id} milestones={p.milestones} canManage={canManage} />
       </div>
       {error && <p role="alert" className="mt-4 text-sm text-destructive">{getErrorMessage(error)}</p>}
     </>

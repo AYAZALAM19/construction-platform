@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { NotificationBell } from '@/components/NotificationBell';
 import { Badge } from '@/components/ui/badge';
 import { UserAvatar } from '@/components/UserAvatar';
 import { navForRole } from '@/lib/permissions';
@@ -22,6 +23,7 @@ export function Topbar() {
         </p>
         {user && (
           <div className="flex items-center gap-3">
+            <NotificationBell />
             <Badge variant="secondary">{user.role.replace('_', ' ')}</Badge>
             <span className="hidden text-sm font-medium sm:inline">{user.name}</span>
             <UserAvatar name={user.name} />

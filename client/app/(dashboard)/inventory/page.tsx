@@ -4,7 +4,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Package, PackagePlus, Truck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
+import { Checkbox } from '@/components/ui/checkbox';
 import { PageHeader } from '@/components/PageHeader';
+import { Pager } from '@/components/Pager';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,13 +18,16 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { getErrorMessage } from '@/lib/errors';
 import { canAllocate, canManageInventory, canViewInventory, formatQuantity, isLowStock, parseQuantity } from '@/lib/inventory';
 import {
-  allocateStock, createItem, fetchAllocations, fetchItems, restockItem, type InventoryItem,
+  allocateStock, createItem, fetchAllocations, fetchItemsPage, restockItem, type InventoryItem,
 } from '@/lib/inventory-api';
 import { fetchProjects } from '@/lib/projects-api';
+import { useDebounced } from '@/lib/useDebounced';
 import { useAuthStore } from '@/stores/auth.store';
 
 // Only one dialog is open at a time, so one piece of state describes which and for what.
 type DialogState = { kind: 'create' } | { kind: 'restock'; item: InventoryItem } | { kind: 'allocate'; item: InventoryItem } | null;
+
+const PAGE_SIZE = 10;
 
 export default function InventoryPage() {
   const user = useAuthStore((state) => state.user);
@@ -30,7 +35,18 @@ export default function InventoryPage() {
   const role = user?.role;
 
   // Query keys all start with 'inventory', so one invalidate refreshes everything (and live socket events can too).
-  const items = useQuery({ queryKey: ['inventory', 'items'], queryFn: fetchItems, enabled: !!role && canViewInventory(role) });
+  // Search, the low-stock filter and paging are done by the server; every option is part of the key.
+  const [search, setSearch] = useState('');
+  const [lowOnly, setLowOnly] = useState(false);
+  const [page, setPage] = useState(1);
+  const debouncedSearch = useDebounced(search.trim());
+  const list = useQuery({
+    queryKey: ['inventory', 'items', debouncedSearch, lowOnly, page],
+    queryFn: () => fetchItemsPage({ search: debouncedSearch, lowStock: lowOnly || undefined, page, limit: PAGE_SIZE }),
+    enabled: !!role && canViewInventory(role),
+    placeholderData: (previous) => previous,
+  });
+  const items = { ...list, data: list.data?.items };
   const allocations = useQuery({ queryKey: ['inventory', 'allocations'], queryFn: () => fetchAllocations(), enabled: !!role && canViewInventory(role) });
 
   if (!user) return null;
@@ -51,14 +67,23 @@ export default function InventoryPage() {
       <PageHeader
         title="Inventory"
         description="Materials in stock and where they were sent."
-        actions={manage && <Button onClick={() => setDialog({ kind: 'create' })}><PackagePlus /> New item</Button>}
+        actions={
+          <>
+            <Input aria-label="Search materials" className="w-52 bg-card" placeholder="Search name or SKU" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+            <label className="flex items-center gap-2 text-sm">
+              <Checkbox checked={lowOnly} onCheckedChange={(checked) => { setLowOnly(checked === true); setPage(1); }} aria-label="Low stock only" />
+              Low stock only
+            </label>
+            {manage && <Button onClick={() => setDialog({ kind: 'create' })}><PackagePlus /> New item</Button>}
+          </>
+        }
       />
 
       <Card>
         <CardContent>
           {items.isPending && <p className="text-muted-foreground">Loading…</p>}
           {items.isError && <p role="alert" className="text-destructive">{getErrorMessage(items.error)}</p>}
-          {items.data?.length === 0 && <p className="text-muted-foreground">No items yet.</p>}
+          {items.data?.length === 0 && <p className="text-muted-foreground">{debouncedSearch || lowOnly ? 'No item matches.' : 'No items yet.'}</p>}
           {!!items.data?.length && (
             <Table>
               <TableHeader>
@@ -92,7 +117,9 @@ export default function InventoryPage() {
       </Card>
 
       <Card className="mt-6">
-        <CardHeader><CardTitle>Allocation history</CardTitle></CardHeader>
+        <CardHeader>{list.data && <Pager page={page} total={list.data.total} limit={PAGE_SIZE} onPage={setPage} />}
+
+      <CardTitle>Allocation history</CardTitle></CardHeader>
         <CardContent>
           {allocations.data?.length === 0 && <p className="text-sm text-muted-foreground">Nothing allocated yet.</p>}
           {!!allocations.data?.length && (

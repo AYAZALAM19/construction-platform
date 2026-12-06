@@ -3,15 +3,18 @@ import { getSocketUrl, queryKeysForEvent } from '@/lib/realtime';
 
 describe('queryKeysForEvent', () => {
   it.each([
-    ['task:created', [['tasks']]],
-    ['task:updated', [['tasks']]],
-    ['project:updated', [['projects'], ['project']]],
-    ['project:created', [['projects'], ['project']]],
-    ['inventory:updated', [['inventory']]],
-    ['approval:created', [['approvals']]],
-    ['contractor:updated', [['contractors']]],
+    // Everything that changes a dashboard number also refreshes the dashboard.
+    ['task:created', [['tasks'], ['dashboard']]],
+    ['task:updated', [['tasks'], ['dashboard']]],
+    ['project:updated', [['projects'], ['project'], ['dashboard'], ['budget'], ['expenses']]],
+    ['project:created', [['projects'], ['project'], ['dashboard'], ['budget'], ['expenses']]],
+    ['inventory:updated', [['inventory'], ['dashboard']]],
+    ['approval:created', [['approvals'], ['dashboard']]],
+    ['contractor:updated', [['contractors'], ['dashboard']]],
     ['document:created', [['documents']]],
     ['user:updated', [['users']]],
+    ['comment:created', [['comments']]],
+    ['notification:created', [['notifications']]],
   ])('%s refreshes %j', (event, keys) => {
     expect(queryKeysForEvent(event)).toEqual(keys);
   });

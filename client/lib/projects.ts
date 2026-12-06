@@ -26,3 +26,15 @@ export function countByStatus(projects: { status: ProjectStatus }[]): Record<Pro
   for (const p of projects) counts[p.status] += 1;
   return counts;
 }
+
+// The "Sort by" choices of the project list: a label key -> what the API is asked for.
+export const PROJECT_SORTS = {
+  newest: { sort: 'createdAt', order: 'desc' },
+  name: { sort: 'name', order: 'asc' },
+  budget: { sort: 'budget', order: 'desc' },
+  ending: { sort: 'endDate', order: 'asc' },
+} as const;
+export type ProjectSortKey = keyof typeof PROJECT_SORTS;
+export const PROJECT_SORT_LABELS: Record<ProjectSortKey, string> = {
+  newest: 'Newest first', name: 'Name A-Z', budget: 'Biggest budget', ending: 'Ending soonest',
+};
