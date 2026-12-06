@@ -67,7 +67,7 @@ The seed creates 13 more users (`pm2@acme.com`, `engineer2@acme.com`, `pm@beta.c
 | Notifications and audit trail | Done (in-app notifications with a live bell; audit log with actor, action, resource, time) |
 | Server-side search, sort, filter, pagination, with indexes | Done for projects, contractors, tasks and inventory |
 | Seeder with the sizes asked for | Done: 3 orgs, 20 users, 10 projects, 100 tasks, 20 contractors, 50 materials, 30 approvals |
-| Automated tests | Done: about 430 server tests and 200 client tests |
+| Automated tests | Done: 437 server tests and 200 client tests |
 | Docker for local development | Done (`docker-compose.yml`) |
 
 ## The important engineering scenario: two engineers, one limited stock
