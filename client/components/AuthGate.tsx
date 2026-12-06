@@ -1,5 +1,6 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 import { RealtimeSync } from '@/components/RealtimeSync';
@@ -12,7 +13,25 @@ import { useAuthStore } from '@/stores/auth.store';
 export function AuthGate({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { token, user, setUser, logout } = useAuthStore();
+  const queryClient = useQueryClient();
+  const { token, user, setUser, logout, syncWithCookie } = useAuthStore();
+
+  // When the user comes back to this tab, check that the cookie still belongs to the same
+  // person. If another tab changed it, drop cached data of the old user and follow the cookie.
+  useEffect(() => {
+    const check = () => {
+      if (document.visibilityState === 'hidden') return;
+      if (!syncWithCookie()) return;
+      queryClient.clear();
+      if (!useAuthStore.getState().token) router.replace('/login');
+    };
+    window.addEventListener('focus', check);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      window.removeEventListener('focus', check);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [syncWithCookie, queryClient, router]);
 
   useEffect(() => {
     if (!token || user) return;
